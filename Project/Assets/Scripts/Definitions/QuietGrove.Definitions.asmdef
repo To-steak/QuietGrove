@@ -1,0 +1,7 @@
+{
+    "name": "QuietGrove.Definitions",
+    "references": [
+        "QuietGrove.Entity"
+    ],
+    "autoReferenced": true
+}

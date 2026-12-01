@@ -1,0 +1,13 @@
+{
+    "name": "QuietGrove.Core",
+    "references": [
+        "QuietGrove.Entity",
+        "QuietGrove.Systems",
+        "QuietGrove.Definitions",
+        "QuietGrove.Authoring",
+        "QuietGrove.Presentation",
+        "QuietGrove.UserInterface",
+        "Unity.InputSystem"
+    ],
+    "autoReferenced": true
+}

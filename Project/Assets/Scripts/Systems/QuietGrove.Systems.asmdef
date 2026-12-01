@@ -1,0 +1,7 @@
+{
+    "name": "QuietGrove.Systems",
+    "references": [
+        "QuietGrove.Entity"
+    ],
+    "autoReferenced": true
+}

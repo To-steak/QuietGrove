@@ -1,0 +1,9 @@
+{
+    "name": "QuietGrove.Presentation",
+    "references": [
+        "QuietGrove.Entity",
+        "QuietGrove.Definitions",
+        "DOTween.Modules"
+    ],
+    "autoReferenced": true
+}

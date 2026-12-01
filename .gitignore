@@ -1,0 +1,5 @@
+# Claude Code의 로컬 설정과 워크 트리는 올리지 않는다. 프로젝트 규칙, 스킬, 공용 설정은 저장소에 함께 둔다
+/.claude/*
+!/.claude/rules/
+!/.claude/skills/
+!/.claude/settings.json

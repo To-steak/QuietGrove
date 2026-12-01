@@ -1,0 +1,10 @@
+{
+    "name": "QuietGrove.UserInterface",
+    "references": [
+        "QuietGrove.Entity",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro",
+        "DOTween.Modules"
+    ],
+    "autoReferenced": true
+}

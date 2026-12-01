@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>QuietGrove.ComponentMap</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 분석기와 같은 Roslyn 버전(Unity 6000.3의 컴파일러와 같은 4.3)으로 게임 코드를 읽는다 -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.3.0" />
+  </ItemGroup>
+
+</Project>

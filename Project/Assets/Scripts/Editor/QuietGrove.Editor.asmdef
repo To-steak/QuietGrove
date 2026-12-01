@@ -1,0 +1,16 @@
+{
+    "name": "QuietGrove.Editor",
+    "references": [
+        "QuietGrove.Entity",
+        "QuietGrove.Systems",
+        "QuietGrove.Definitions",
+        "QuietGrove.Authoring",
+        "QuietGrove.Presentation",
+        "QuietGrove.UserInterface",
+        "QuietGrove.Core"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": false
+}
