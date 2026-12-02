@@ -813,6 +813,9 @@ namespace QuietGrove.Tests.EditMode
         [TestCase(0.25f, 0.28f)]
         [TestCase(0.3f, 0.3f)]
         [TestCase(0.3f, 0.35f)]
+        [TestCase(0.44f, 0.44f)]
+        [TestCase(0.4f, 0.35f)]
+        [TestCase(0.35f, 0.3f)]
         public void KeepsSpeedOnDescendingStairs(float rise, float tread)
         {
             UsePlayerBody();

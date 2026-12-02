@@ -108,7 +108,7 @@ namespace QuietGrove.Systems
         {
             Vector3 slideTarget = Slide(start, displacement, radius, in bodyShape, in walkableGround, in terrainLayer);
             target = slideTarget;
-            if (!TryMoveToGround(displacement, radius, in bodyShape, in walkableGround, in terrainLayer, ref target))
+            if (!TryMoveToGround(start, displacement, radius, in bodyShape, in walkableGround, in terrainLayer, ref target))
             {
                 return false;
             }
@@ -128,7 +128,7 @@ namespace QuietGrove.Systems
             }
 
             Vector3 parallelTarget = Slide(start, parallelDisplacement, radius, in bodyShape, in walkableGround, in terrainLayer);
-            if (TryMoveToGround(parallelDisplacement, radius, in bodyShape, in walkableGround, in terrainLayer, ref parallelTarget)
+            if (TryMoveToGround(start, parallelDisplacement, radius, in bodyShape, in walkableGround, in terrainLayer, ref parallelTarget)
                 && Vector3.Dot(parallelTarget - start, displacement) >= 0f)
             {
                 target = parallelTarget;
@@ -215,6 +215,7 @@ namespace QuietGrove.Systems
 
         // 땅의 높이로 옮긴다. 발이 너무 가파른 면에 놓이거나 그 길에 기울어진 벽이 있으면 옆으로 비켜서고, 땅을 다시 찾는다
         private static bool TryMoveToGround(
+            Vector3 start,
             Vector3 displacement,
             float radius,
             in BodyShapeSettingComponent bodyShape,
@@ -222,8 +223,6 @@ namespace QuietGrove.Systems
             in TerrainLayerSingletonComponent terrainLayer,
             ref Vector3 target)
         {
-            // 이번 틱에 누운 면에서 비켜설 수 있는 남은 거리 (m)
-            float flatAvoidanceDistance = displacement.magnitude;
             for (int slideIndex = 0; ; slideIndex++)
             {
                 if (!TerrainQueryUtility.TryFindGround(target, walkableGround.stepHeight, walkableGround.stepHeight, in terrainLayer, out RaycastHit ground))
@@ -245,10 +244,12 @@ namespace QuietGrove.Systems
 
                     avoidance = GetSteepGroundAvoidance(ground.normal, heightChange);
                 }
-                else if (slideIndex == MAXIMUM_SLIDES
-                    || !TryFindWallAvoidance(target, heightChange, radius, in bodyShape, in walkableGround, in terrainLayer, ref flatAvoidanceDistance, out avoidance))
+                else if (!TryFindWallAvoidance(
+                        target, heightChange, target - start, displacement.magnitude, radius, in bodyShape, in walkableGround, in terrainLayer,
+                        out avoidance, out float clearHeightChange)
+                    || slideIndex == MAXIMUM_SLIDES)
                 {
-                    target.y = ground.point.y;
+                    target.y += clearHeightChange;
                     return true;
                 }
 
@@ -313,18 +314,22 @@ namespace QuietGrove.Systems
             return horizontalNormal / horizontalLength * distance;
         }
 
-        // 높이를 바꾸다 벽에 닿으면, 바꾼 뒤에도 벽과 SKIN_WIDTH만큼 떨어지는 수평 이동을 찾는다
+        // 높이를 바꾸다 벽에 닿으면, 바꾼 뒤에도 벽과 SKIN_WIDTH만큼 떨어지는 수평 이동을 찾는다.
+        // clearHeightChange는 비켜서지 않을 때 바꿀 높이다. 내려가다 모서리에 닿으면 닿기 전까지만 내려간다
         private static bool TryFindWallAvoidance(
             Vector3 position,
             float heightChange,
+            Vector3 movement,
+            float maximumDistance,
             float radius,
             in BodyShapeSettingComponent bodyShape,
             in WalkableGroundSettingComponent walkableGround,
             in TerrainLayerSingletonComponent terrainLayer,
-            ref float flatAvoidanceDistance,
-            out Vector3 avoidance)
+            out Vector3 avoidance,
+            out float clearHeightChange)
         {
             avoidance = Vector3.zero;
+            clearHeightChange = heightChange;
             float distance = Mathf.Abs(heightChange);
             if (distance < MINIMUM_DISTANCE)
             {
@@ -344,7 +349,20 @@ namespace QuietGrove.Systems
             bool isFlat = horizontalLength <= Mathf.Sin(walkableGround.maximumSlopeDegrees * Mathf.Deg2Rad);
 
             // 올라가다 닿은 누운 면은 천장이라 비켜서지 않는다
-            if (isFlat && (heightChange > 0f || horizontalLength < MINIMUM_DISTANCE || flatAvoidanceDistance < MINIMUM_DISTANCE))
+            if (isFlat && heightChange > 0f)
+            {
+                return false;
+            }
+
+            // 모서리나 벽에서 멀어지는 쪽으로 이번 틱에 이미 움직인 거리
+            float movedDistance = horizontalLength < MINIMUM_DISTANCE ? 0f : Vector3.Dot(movement, horizontalNormal) / horizontalLength;
+            bool isLimited = heightChange < 0f && (isFlat || movedDistance > MINIMUM_DISTANCE);
+            if (isLimited)
+            {
+                clearHeightChange = -Mathf.Clamp(hit.distance - SKIN_WIDTH, 0f, distance);
+            }
+
+            if (horizontalLength < MINIMUM_DISTANCE)
             {
                 return false;
             }
@@ -353,11 +371,15 @@ namespace QuietGrove.Systems
             float gap = (hit.distance - distance) * Mathf.Abs(hit.normal.y);
             float avoidanceDistance = (SKIN_WIDTH - gap) / horizontalLength;
 
-            // 내려가다 단의 모서리가 몸의 둥근 아래쪽에 닿으면 누운 면이 된다. 다 비켜서려면 너무 멀 수 있어 한 틱에 움직이는 거리까지만 비켜선다
-            if (isFlat)
+            // 내려가다 단의 모서리가 몸의 둥근 아래쪽에 닿으면 다 비켜서기에 너무 멀 수 있다. 한 틱에 움직이는 거리까지만 비켜선다.
+            // 이미 움직인 거리는 뺀다. 빼지 않으면 계단을 내려갈 때 등 뒤의 모서리에 떠밀려 설정 속도보다 빨라진다
+            if (isLimited)
             {
-                avoidanceDistance = Mathf.Min(avoidanceDistance, flatAvoidanceDistance);
-                flatAvoidanceDistance -= avoidanceDistance;
+                avoidanceDistance = Mathf.Min(avoidanceDistance, maximumDistance - Mathf.Max(0f, movedDistance));
+                if (avoidanceDistance < MINIMUM_DISTANCE)
+                {
+                    return false;
+                }
             }
 
             avoidance = horizontalNormal / horizontalLength * avoidanceDistance;
