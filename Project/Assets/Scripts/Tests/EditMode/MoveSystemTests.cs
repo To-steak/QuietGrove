@@ -201,6 +201,169 @@ namespace QuietGrove.Tests.EditMode
             Assert.That(Offset().y, Is.EqualTo(0f).Within(TOLERANCE));
         }
 
+        /// <summary>
+        /// 내리막에서 비탈 벽에 비스듬히 닿아도 벽을 따라 내려간다.
+        /// </summary>
+        [Test]
+        public void SlidesAlongSlopedWallOnDownhill()
+        {
+            Quaternion rotation = Quaternion.Euler(20f, 0f, 0f);
+            CreateBox(rotation * new Vector3(0f, -0.5f, 0f), new Vector3(40f, 1f, 40f), rotation);
+            CreateSlopedWall();
+
+            Tick(new Vector3(1f, 0f, 1f).normalized, 100);
+
+            Assert.That(Offset().z, Is.GreaterThan(3f), "비탈 벽에 붙은 뒤 벽을 따라 내려가지 못하고 멈췄다");
+        }
+
+        /// <summary>
+        /// 평지에서 같은 비탈 벽에 비스듬히 닿으면 벽을 따라 미끄러진다.
+        /// </summary>
+        [Test]
+        public void SlidesAlongSlopedWallOnFlatGround()
+        {
+            CreateFloor();
+            CreateSlopedWall();
+
+            Tick(new Vector3(1f, 0f, 1f).normalized, 100);
+
+            Assert.That(Offset().z, Is.GreaterThan(5f));
+        }
+
+        /// <summary>
+        /// 옆면이 가파르게 기울었어도 턱 높이보다 낮은 턱은 올라간다.
+        /// </summary>
+        [Test]
+        public void ClimbsLowStepWithSlantedSide()
+        {
+            const float STEP_HEIGHT = 0.2f;
+            Quaternion rotation = Quaternion.Euler(0f, 0f, 60f);
+            float sideLength = STEP_HEIGHT / Mathf.Sin(60f * Mathf.Deg2Rad);
+            float sideWidth = STEP_HEIGHT / Mathf.Tan(60f * Mathf.Deg2Rad);
+            CreateFloor();
+            CreateBox(new Vector3(2f, 0f, 0f) + rotation * new Vector3(sideLength * 0.5f, -0.1f, 0f), new Vector3(sideLength, 0.2f, 20f), rotation);
+            CreateBox(new Vector3(6f + sideWidth, 0f, 0f), new Vector3(8f, STEP_HEIGHT * 2f, 20f), Quaternion.identity);
+
+            Tick(Vector3.right, 50);
+
+            Assert.That(Offset().x, Is.GreaterThan(4f), "턱 높이(0.3m)보다 낮은 0.2m 턱인데 옆면이 60도로 기울어 올라가지 못했다");
+            Assert.That(Offset().y, Is.EqualTo(STEP_HEIGHT).Within(TOLERANCE));
+        }
+
+        /// <summary>
+        /// 몸이 커도 걸을 수 있는 경사에서는 수평 속도를 유지한다.
+        /// </summary>
+        [Test]
+        public void ClimbsWalkableSlopeWithLargeBody()
+        {
+            UseLargeBody();
+            CreateFloor();
+            CreateRamp(44f);
+
+            Tick(Vector3.right, 60);
+
+            Assert.That(Offset().x, Is.EqualTo(6f).Within(0.05f), "몸 반지름 0.6으로 최대 경사 45도보다 완만한 44도를 오를 때 수평 속도가 줄었다");
+        }
+
+        /// <summary>
+        /// 몸이 작으면 같은 경사에서 수평 속도를 유지한다.
+        /// </summary>
+        [Test]
+        public void ClimbsWalkableSlopeWithSmallBody()
+        {
+            CreateFloor();
+            CreateRamp(44f);
+
+            Tick(Vector3.right, 60);
+
+            Assert.That(Offset().x, Is.EqualTo(6f).Within(0.05f));
+        }
+
+        /// <summary>
+        /// 몸이 커도 단마다 턱 높이보다 낮은 계단은 올라간다.
+        /// </summary>
+        [Test]
+        public void ClimbsLowStairsWithLargeBody()
+        {
+            UseLargeBody();
+            CreateFloor();
+            CreateStairs();
+
+            Tick(Vector3.right, 100);
+
+            Assert.That(Offset().y, Is.EqualTo(1f).Within(TOLERANCE), "몸 반지름 0.6으로 단 높이 0.2m, 디딤 0.3m 계단을 끝까지 오르지 못했다");
+        }
+
+        /// <summary>
+        /// 몸이 작으면 같은 계단을 올라간다.
+        /// </summary>
+        [Test]
+        public void ClimbsLowStairsWithSmallBody()
+        {
+            CreateFloor();
+            CreateStairs();
+
+            Tick(Vector3.right, 100);
+
+            Assert.That(Offset().y, Is.EqualTo(1f).Within(TOLERANCE));
+        }
+
+        /// <summary>
+        /// 벽에 겹친 채 시작해도 벽을 뚫고 지나가지 않는다.
+        /// </summary>
+        [Test]
+        public void DoesNotPassThroughOverlappedWall()
+        {
+            CreateFloor();
+            CreateBox(new Vector3(0.6f, 1f, 0f), new Vector3(1f, 4f, 20f), Quaternion.identity);
+
+            Tick(Vector3.right, 100);
+
+            Assert.That(Offset().x, Is.LessThan(0.6f), "벽과 겹친 채 시작해 벽 쪽으로 걸으니 두께 1m 벽을 통과했다");
+        }
+
+        /// <summary>
+        /// 벽에 겹친 채 시작해도 벽에서 멀어지는 쪽으로는 빠져나온다.
+        /// </summary>
+        [Test]
+        public void LeavesOverlappedWall()
+        {
+            CreateFloor();
+            CreateBox(new Vector3(0.6f, 1f, 0f), new Vector3(1f, 4f, 20f), Quaternion.identity);
+
+            Tick(Vector3.left, 20);
+
+            Assert.That(Offset().x, Is.EqualTo(-2f).Within(TOLERANCE));
+        }
+
+        /// <summary>
+        /// 최대 경사를 조금 넘는 면에 비스듬히 닿아도 면을 따라 미끄러진다.
+        /// </summary>
+        [Test]
+        public void SlidesAlongSlightlyTooSteepSlope()
+        {
+            CreateFloor();
+            CreateRamp(50f);
+
+            Tick(new Vector3(1f, 0f, 1f).normalized, 100);
+
+            Assert.That(Offset().z, Is.GreaterThan(6f), "50도 경사에 비스듬히 닿자 옆으로 미끄러지지 못하고 멈췄다");
+        }
+
+        /// <summary>
+        /// 훨씬 가파른 면에 비스듬히 닿으면 면을 따라 미끄러진다.
+        /// </summary>
+        [Test]
+        public void SlidesAlongVerySteepSlope()
+        {
+            CreateFloor();
+            CreateRamp(70f);
+
+            Tick(new Vector3(1f, 0f, 1f).normalized, 100);
+
+            Assert.That(Offset().z, Is.GreaterThan(6f));
+        }
+
         private void Tick(Vector3 direction, int tickCount)
         {
             Physics.SyncTransforms();
@@ -232,6 +395,30 @@ namespace QuietGrove.Tests.EditMode
             Quaternion rotation = Quaternion.Euler(0f, 0f, slopeDegrees);
             Vector3 center = new Vector3(2f, 0f, 0f) + rotation * new Vector3(5f, -0.5f, 0f);
             CreateBox(center, new Vector3(10f, 1f, 20f), rotation);
+        }
+
+        // PlayerDefinition 에셋에 있는 몸 크기와 같다
+        private void UseLargeBody()
+        {
+            _storage.bodyShapeSettings.values[0] = new BodyShapeSettingComponent { radius = 0.6f, height = 3f };
+        }
+
+        // Z축과 나란하고 60도로 기운 벽. y = 0에서 표면이 x = 2에 있다
+        private void CreateSlopedWall()
+        {
+            Quaternion rotation = Quaternion.Euler(0f, 0f, 60f);
+            CreateBox(new Vector3(2f, 0f, 0f) + rotation * new Vector3(0f, -0.5f, 0f), new Vector3(30f, 1f, 40f), rotation);
+        }
+
+        // x = 2에서 시작하는 단 높이 0.2m, 디딤 0.3m 계단 다섯 단. 마지막 단은 길다
+        private void CreateStairs()
+        {
+            for (int stepIndex = 0; stepIndex < 5; stepIndex++)
+            {
+                float startOffset = 2f + stepIndex * 0.3f;
+                float topHeight = (stepIndex + 1) * 0.2f;
+                CreateBox(new Vector3(startOffset + 10f, topHeight * 0.5f, 0f), new Vector3(20f, topHeight, 20f), Quaternion.identity);
+            }
         }
 
         private void CreateBox(Vector3 offset, Vector3 size, Quaternion rotation)
