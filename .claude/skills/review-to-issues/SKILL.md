@@ -33,7 +33,7 @@ description: QuietGrove 코드를 리뷰하고, 지적마다 테스트나 사용
 }
 ```
 
-- 바뀐 파일은 `git diff --name-only --diff-filter=AMR <base> <commit> -- Project/Assets/Scripts`로 구하고(지운 파일은 읽을 수 없어 뺀다), 크기는 `git diff --stat`으로 본다. 테스트(`Tests/`)와 에디터 도구(`Editor/`)는 넣지 않는다. 생성 코드(`Core/PlayerActions.cs`)도 넣지 않는다.
+- 바뀐 파일은 `git diff --name-only --diff-filter=AMR <base> <commit> -- Project/Assets/Scripts`로 구하고(지운 파일은 읽을 수 없어 뺀다), 크기는 `git diff --stat`으로 본다. 테스트(`Tests/`)와 에디터 도구(`Editor/`)는 넣지 않는다. 생성 코드(`Core/InputActions.cs`)도 넣지 않는다.
 - 바뀐 파일을 개념 폴더(Systems의 하위 폴더, Utilities, Core, Presentation, UserInterface 등)로 묶어 영역을 만든다. 바뀐 줄이 1,000줄 안팎이 될 때마다 영역을 하나씩 나눈다. diff가 작으면 영역 하나로 둔다.
 - 바뀐 파일이 없으면 리뷰하지 않고 알린다.
 
