@@ -15,7 +15,15 @@ namespace QuietGrove.Core
                 _storage.velocities,
                 _storage.bodyShapeSettings,
                 _storage.walkableGroundSettings,
+                _storage.falls,
                 in _terrainLayer,
+                _storage.positions);
+            FallSystem.Tick(
+                _storage.fallSettings,
+                _storage.bodyShapeSettings,
+                _storage.walkableGroundSettings,
+                in _terrainLayer,
+                _storage.falls,
                 _storage.positions);
         }
     }

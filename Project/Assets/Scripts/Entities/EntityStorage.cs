@@ -22,6 +22,10 @@ namespace QuietGrove.Entities
         public readonly ComponentArray<BodyShapeSettingComponent> bodyShapeSettings = new ComponentArray<BodyShapeSettingComponent>(MAXIMUM_ENTITIES);
         // 걸을 수 있는 땅 설정
         public readonly ComponentArray<WalkableGroundSettingComponent> walkableGroundSettings = new ComponentArray<WalkableGroundSettingComponent>(MAXIMUM_ENTITIES);
+        // 떨어지기 설정
+        public readonly ComponentArray<FallSettingComponent> fallSettings = new ComponentArray<FallSettingComponent>(MAXIMUM_ENTITIES);
+        // 떨어지기
+        public readonly ComponentArray<FallComponent> falls = new ComponentArray<FallComponent>(MAXIMUM_ENTITIES);
         // 입력 받기
         public readonly ComponentArray<InputReceiverComponent> inputReceivers = new ComponentArray<InputReceiverComponent>(MAXIMUM_ENTITIES);
         // 모델 설정
@@ -52,6 +56,8 @@ namespace QuietGrove.Entities
             AddIfPresent(turnSpeedSettings, entity, in template.turnSpeedSetting);
             AddIfPresent(bodyShapeSettings, entity, in template.bodyShapeSetting);
             AddIfPresent(walkableGroundSettings, entity, in template.walkableGroundSetting);
+            AddIfPresent(fallSettings, entity, in template.fallSetting);
+            AddIfPresent(falls, entity, in template.fall);
             AddIfPresent(inputReceivers, entity, in template.inputReceiver);
             AddIfPresent(modelSettings, entity, in template.modelSetting);
 

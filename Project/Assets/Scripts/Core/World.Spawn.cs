@@ -55,6 +55,7 @@ namespace QuietGrove.Core
                 in definition.turnSpeed,
                 in definition.bodyShape,
                 in definition.walkableGround,
+                in definition.fall,
                 new ModelSettingComponent { prefabIndex = prefabIndex }));
         }
 

@@ -8,7 +8,7 @@ using UnityEngine;
 namespace QuietGrove.Tests.EditMode
 {
     /// <summary>
-    /// 지형을 따라 움직이고 장애물에 막히는지 확인한다.
+    /// 지형을 따라 움직이고 장애물에 막히고 떨어지는지 확인한다. 떨어지는 동작은 MoveSystem과 FallSystem이 이어져 정해지므로 함께 돌린다.
     /// 열려 있는 씬의 콜라이더와 겹치지 않게, 먼 곳에 테스트용 레이어로 지형을 만든다.
     /// </summary>
     public class MoveSystemTests
@@ -29,14 +29,7 @@ namespace QuietGrove.Tests.EditMode
         public void SetUp()
         {
             _terrainLayer = new TerrainLayerSingletonComponent { layers = 1 << TERRAIN_LAYER };
-            _storage = new EntityStorage();
-            _storage.CreateEntity(new EntityTemplate
-            {
-                position = new PositionComponent { previous = ORIGIN, current = ORIGIN },
-                velocity = new VelocityComponent(),
-                bodyShapeSetting = new BodyShapeSettingComponent { radius = RADIUS, height = 1.5f },
-                walkableGroundSetting = new WalkableGroundSettingComponent { stepHeight = 0.3f, maximumSlopeDegrees = 45f }
-            });
+            CreateEntity(true);
         }
 
         /// <summary>
@@ -188,11 +181,12 @@ namespace QuietGrove.Tests.EditMode
         }
 
         /// <summary>
-        /// 턱보다 깊은 낭떠러지 앞에서 멈춘다.
+        /// 떨어지기 컴포넌트가 없으면 턱보다 깊은 낭떠러지 앞에서 멈춘다.
         /// </summary>
         [Test]
         public void StopsAtCliff()
         {
+            CreateEntity(false);
             CreateFloor();
 
             Tick(Vector3.right, 300);
@@ -325,11 +319,12 @@ namespace QuietGrove.Tests.EditMode
         }
 
         /// <summary>
-        /// 가파르게 내려가는 깊은 낭떠러지 앞에서 멈춘다.
+        /// 떨어지기 컴포넌트가 없으면 가파르게 내려가는 깊은 낭떠러지 앞에서 멈춘다.
         /// </summary>
         [Test]
         public void StopsAtCliffWithSlantedSide()
         {
+            CreateEntity(false);
             CreateSlantedDrop(2f);
 
             Tick(Vector3.right, 100);
@@ -1176,6 +1171,163 @@ namespace QuietGrove.Tests.EditMode
             Assert.That(trappedCount, Is.EqualTo(0), "옆면이 기운 계단을 20번 내려가는 동안 어느 방향으로도 움직이지 못하게 갇힌 횟수");
         }
 
+        /// <summary>
+        /// 낭떠러지를 걸어서 넘으면 떨어져 아래 땅에 서고, 공중에서도 걷는 속도로 나아간다.
+        /// </summary>
+        [Test]
+        public void FallsOffCliffAndLands()
+        {
+            UsePlayerBody();
+            CreateCliff(3f);
+
+            Tick(Vector3.right, 100);
+
+            Assert.That(Offset().y, Is.EqualTo(-3f).Within(TOLERANCE), "낭떠러지를 넘어 3m 아래 땅에 서지 못했다");
+            Assert.That(_storage.falls.values[0].speed, Is.EqualTo(0f), "땅에 섰는데 떨어지는 속도가 남아 있다");
+            Assert.That(Offset().x, Is.EqualTo(10f).Within(0.2f), "떨어지는 동안 수평 속도가 달라졌다");
+        }
+
+        /// <summary>
+        /// 낭떠러지를 얼마나 넘어 키를 놓아도 모서리에 얹히지 않고 떨어진다.
+        /// </summary>
+        /// <param name="overDistance">낭떠러지 끝을 넘은 거리 (m)</param>
+        /// <param name="angleDegrees">낭떠러지로 똑바로 가는 방향에서 옆으로 튼 각도 (도)</param>
+        [Test]
+        public void SlidesOffCliffEdgeWhenReleased(
+            [Values(0.01f, 0.05f, 0.1f, 0.2f, 0.3f, 0.45f, 0.6f)] float overDistance,
+            [Values(0f, 30f, 60f)] float angleDegrees)
+        {
+            UsePlayerBody();
+            CreateCliff(3f);
+            Vector3 direction = Quaternion.Euler(0f, angleDegrees, 0f) * Vector3.right;
+            _storage.positions.values[0].current = ORIGIN + Vector3.right * (2f + overDistance) - direction * 0.1f;
+            Tick(direction, 1);
+
+            Tick(Vector3.zero, 150);
+
+            Assert.That(Offset().y, Is.EqualTo(-3f).Within(TOLERANCE), "낭떠러지 모서리에 얹힌 채 멈췄다");
+        }
+
+        /// <summary>
+        /// 최대 경사보다 가파른 비탈 위에서는 미끄러져 내려가 아래 땅에 선다.
+        /// </summary>
+        /// <param name="slopeDegrees">비탈의 기울기 (도)</param>
+        [TestCase(48f)]
+        [TestCase(55f)]
+        [TestCase(70f)]
+        public void SlidesDownSteepSlope(float slopeDegrees)
+        {
+            UsePlayerBody();
+            CreateFloor();
+            CreateRamp(slopeDegrees);
+            float height = 1.5f * Mathf.Tan(slopeDegrees * Mathf.Deg2Rad);
+            _storage.positions.values[0].current = ORIGIN + new Vector3(3.5f, height + 1f, 0f);
+
+            Tick(Vector3.zero, 200);
+
+            Assert.That(Offset().y, Is.EqualTo(0f).Within(TOLERANCE), "가파른 비탈에서 아래 땅까지 미끄러져 내려오지 못했다");
+            Assert.That(Offset().x, Is.LessThan(2f + TOLERANCE));
+        }
+
+        /// <summary>
+        /// 계단을 어느 각도로 어디까지 내려가다 키를 놓아도, 설정 속도를 넘지 않고 발이 땅에 닿아 선다.
+        /// </summary>
+        /// <param name="rise">단 높이 (m)</param>
+        /// <param name="tread">디딤 (m)</param>
+        /// <param name="hasSlantedSides">옆면이 60도로 기울었으면 true, 수직이면 false</param>
+        [TestCase(0.2f, 0.4f, false)]
+        [TestCase(0.2f, 0.4f, true)]
+        [TestCase(0.3f, 0.3f, false)]
+        [TestCase(0.3f, 0.3f, true)]
+        [TestCase(0.4f, 0.25f, false)]
+        [TestCase(0.4f, 0.25f, true)]
+        [TestCase(0.44f, 0.3f, false)]
+        [TestCase(0.44f, 0.3f, true)]
+        [TestCase(0.45f, 0.45f, false)]
+        [TestCase(0.6f, 0.5f, false)]
+        [TestCase(0.6f, 0.5f, true)]
+        public void StandsOnStairsWhenReleased(float rise, float tread, bool hasSlantedSides)
+        {
+            UsePlayerBody();
+            CreateDescendingStairs(rise, tread, hasSlantedSides);
+
+            // 한 틱에 수평으로 가장 멀리 나아간 거리와, 발이 뜬 채 멈춘 횟수
+            float advance = 0f;
+            int floatingCount = 0;
+            for (float angleDegrees = 0f; angleDegrees <= 75f; angleDegrees += 15f)
+            {
+                Vector3 direction = Quaternion.Euler(0f, -angleDegrees, 0f) * Vector3.right;
+                for (int tickCount = 2; tickCount <= 40; tickCount += 2)
+                {
+                    PlaceAt(new Vector3(1.83f, 0f, -5f));
+                    for (int tickIndex = 0; tickIndex < tickCount + 60; tickIndex++)
+                    {
+                        Vector3 previousOffset = Offset();
+                        Tick(tickIndex < tickCount ? direction : Vector3.zero, 1);
+                        Vector3 movement = Offset() - previousOffset;
+                        advance = Mathf.Max(advance, new Vector2(movement.x, movement.z).magnitude);
+                    }
+
+                    if (FootHeight() > TOLERANCE || _storage.falls.values[0].speed > 0f)
+                    {
+                        floatingCount++;
+                    }
+                }
+            }
+
+            Assert.That(advance, Is.LessThan(0.101f), $"한 틱에 설정 속도(0.1m)보다 멀리 나아갔다. 발이 뜬 채 멈춘 횟수는 {floatingCount}");
+            Assert.That(floatingCount, Is.EqualTo(0), "120번 가운데 발이 뜬 채 멈추거나 계속 떨어지는 횟수");
+        }
+
+        /// <summary>
+        /// 내리막 옆의 단이나 비탈 벽에서 어느 각도로 걸어도 막히지 않고, 키를 놓으면 발이 땅에 닿아 선다.
+        /// </summary>
+        /// <param name="hasSlopedWall">옆이 60도 비탈 벽이면 true, 평평한 단이면 false</param>
+        /// <param name="awayDegrees">나란한 방향에서 벽이나 단의 반대쪽으로 튼 각도 (도). 음수면 벽이나 단 쪽이다</param>
+        [Test]
+        public void WalksDownhillBesideObstacleAtAnyAngle(
+            [Values] bool hasSlopedWall,
+            [Values(-30f, -10f, -3f, -1f, 0f, 1f, 3f, 5f, 10f, 20f)] float awayDegrees)
+        {
+            UsePlayerBody();
+            if (hasSlopedWall)
+            {
+                Quaternion rotation = Quaternion.Euler(20f, 0f, 0f);
+                CreateBox(rotation * new Vector3(0f, -0.5f, 0f), new Vector3(40f, 1f, 60f), rotation);
+                CreateSlopedWall();
+                Tick(new Vector3(1f, 0f, 1f).normalized, 40);
+            }
+            else
+            {
+                CreateDownhillBesideLedge();
+                PlaceAt(Vector3.left * 0.05f);
+            }
+
+            float startOffset = Offset().z;
+            Tick(Quaternion.Euler(0f, -awayDegrees, 0f) * Vector3.forward, 60);
+            float walkedDistance = Offset().z - startOffset;
+            Tick(Vector3.zero, 60);
+
+            Assert.That(walkedDistance, Is.GreaterThan(4f), "내리막을 걷다 막혔다");
+            Assert.That(FootHeight(), Is.LessThan(TOLERANCE), "키를 놓았는데 발이 뜬 채 멈췄다");
+        }
+
+        // 떨어지던 속도를 지우고 위치를 옮긴다
+        private void PlaceAt(Vector3 offset)
+        {
+            _storage.positions.values[0].current = ORIGIN + offset;
+            _storage.falls.values[0].speed = 0f;
+        }
+
+        // 발과 그 아래 땅 사이의 거리
+        private float FootHeight()
+        {
+            Vector3 position = _storage.positions.values[0].current;
+            return Physics.Raycast(position + Vector3.up * 0.05f, Vector3.down, out RaycastHit hit, 100f, _terrainLayer.layers)
+                ? hit.distance - 0.05f
+                : 100f;
+        }
+
         private void Tick(Vector3 direction, int tickCount)
         {
             Physics.SyncTransforms();
@@ -1186,9 +1338,36 @@ namespace QuietGrove.Tests.EditMode
                     _storage.velocities,
                     _storage.bodyShapeSettings,
                     _storage.walkableGroundSettings,
+                    _storage.falls,
                     in _terrainLayer,
                     _storage.positions);
+                FallSystem.Tick(
+                    _storage.fallSettings,
+                    _storage.bodyShapeSettings,
+                    _storage.walkableGroundSettings,
+                    in _terrainLayer,
+                    _storage.falls,
+                    _storage.positions);
             }
+        }
+
+        private void CreateEntity(bool canFall)
+        {
+            EntityTemplate template = new EntityTemplate
+            {
+                position = new PositionComponent { previous = ORIGIN, current = ORIGIN },
+                velocity = new VelocityComponent(),
+                bodyShapeSetting = new BodyShapeSettingComponent { radius = RADIUS, height = 1.5f },
+                walkableGroundSetting = new WalkableGroundSettingComponent { stepHeight = 0.3f, maximumSlopeDegrees = 45f }
+            };
+            if (canFall)
+            {
+                template.fallSetting = new FallSettingComponent { acceleration = 20f, maximumSpeed = 30f, slideSpeed = 5f };
+                template.fall = new FallComponent();
+            }
+
+            _storage = new EntityStorage();
+            _storage.CreateEntity(in template);
         }
 
         private Vector3 Offset()
@@ -1332,6 +1511,13 @@ namespace QuietGrove.Tests.EditMode
             Quaternion rotation = Quaternion.Euler(0f, 0f, 46f);
             CreateBox(new Vector3(2.1f, 0.05f, 0f), new Vector3(0.2f, 0.1f, 20f), Quaternion.identity);
             CreateBox(new Vector3(2f, 0.1f, 0f) + rotation * new Vector3(5f, -0.5f, 0f), new Vector3(10f, 1f, 20f), rotation);
+        }
+
+        // y = 0인 바닥이 x = 2에서 끝나고, 수직으로 낮은 바닥까지 떨어진다
+        private void CreateCliff(float dropHeight)
+        {
+            CreateBox(new Vector3(-4f, -5f, 0f), new Vector3(12f, 10f, 40f), Quaternion.identity);
+            CreateBox(new Vector3(12f, -dropHeight - 0.5f, 0f), new Vector3(40f, 1f, 40f), Quaternion.identity);
         }
 
         // x = 2에서 60도 옆면이 시작해 올라가는 턱

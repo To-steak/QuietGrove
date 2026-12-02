@@ -21,6 +21,10 @@ namespace QuietGrove.Entities
         public BodyShapeSettingComponent? bodyShapeSetting;
         // 걸을 수 있는 땅 설정. null이면 없음
         public WalkableGroundSettingComponent? walkableGroundSetting;
+        // 떨어지기 설정. null이면 없음
+        public FallSettingComponent? fallSetting;
+        // 떨어지기. null이면 없음
+        public FallComponent? fall;
         // 입력 받기. null이면 없음
         public InputReceiverComponent? inputReceiver;
         // 모델 설정. null이면 없음
