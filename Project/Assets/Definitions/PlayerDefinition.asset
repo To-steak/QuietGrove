@@ -19,7 +19,7 @@ MonoBehaviour:
     degreesPerSecond: 720
   bodyShape:
     radius: 0.6
-    height: 3
-  groundFollow:
-    stepHeight: 0.3
+    height: 2.4
+  walkableGround:
+    stepHeight: 0.45
     maximumSlopeDegrees: 45
