@@ -805,6 +805,54 @@ namespace QuietGrove.Tests.EditMode
             Assert.That(stopOffset - Offset().z, Is.GreaterThan(1f), "천장에 닿은 채 옆벽 쪽으로 비스듬히 되돌아가자 벽을 따라 가지 못하고 멈췄다");
         }
 
+        /// <summary>
+        /// 가파른 계단을 내려가도 한 틱에 설정 속도보다 멀리 나아가지 않는다.
+        /// </summary>
+        /// <param name="rise">단 높이 (m)</param>
+        /// <param name="tread">디딤 (m)</param>
+        [TestCase(0.25f, 0.28f)]
+        [TestCase(0.3f, 0.3f)]
+        [TestCase(0.3f, 0.35f)]
+        public void KeepsSpeedOnDescendingStairs(float rise, float tread)
+        {
+            UsePlayerBody();
+            CreateDescendingStairs(rise, tread, false);
+
+            // 한 틱에 가장 멀리 나아간 거리
+            float advance = 0f;
+            for (int tickIndex = 0; tickIndex < 60; tickIndex++)
+            {
+                float previousOffset = Offset().x;
+                Tick(Vector3.right, 1);
+                advance = Mathf.Max(advance, Offset().x - previousOffset);
+            }
+
+            Assert.That(Offset().y, Is.EqualTo(-rise * 5f).Within(TOLERANCE), "계단을 끝까지 내려가지 못했다");
+            Assert.That(advance, Is.LessThan(0.12f), "계단을 내려가는 한 틱에 설정 속도(0.1m)보다 멀리 나아갔다");
+        }
+
+        /// <summary>
+        /// 옆벽에 겹친 채 걸어도 턱보다 높은 상자 앞에서 멈춘다.
+        /// </summary>
+        /// <param name="overlap">옆벽과 겹친 깊이 (m). 음수면 떨어진 거리다</param>
+        /// <param name="boxHeight">상자의 높이 (m)</param>
+        [TestCase(-0.05f, 0.5f)]
+        [TestCase(-0.05f, 0.46f)]
+        [TestCase(0.1f, 0.5f)]
+        [TestCase(0.015f, 0.46f)]
+        public void StopsAtHighStepBesideOverlappedWall(float overlap, float boxHeight)
+        {
+            UsePlayerBody();
+            CreateFloor();
+            float wallOffset = 0.6f - overlap;
+            CreateBox(new Vector3(wallOffset + 0.5f, 0f, 0f), new Vector3(1f, 20f, 40f), Quaternion.identity);
+            CreateBox(new Vector3(wallOffset - 2f, boxHeight * 0.5f, 3f), new Vector3(4f, boxHeight, 2f), Quaternion.identity);
+
+            Tick(Vector3.forward, 60);
+
+            Assert.That(Offset().z, Is.LessThan(2f), "옆벽에 겹친 채 걷자 턱보다 높은 상자 안으로 들어갔다");
+        }
+
         private void Tick(Vector3 direction, int tickCount)
         {
             Physics.SyncTransforms();
