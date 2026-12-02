@@ -27,7 +27,7 @@ namespace QuietGrove.Systems
         /// <param name="walkableGroundSettings">걸을 수 있는 땅 설정. 읽기만 한다</param>
         /// <param name="terrainLayer">지형 레이어. 읽기만 한다</param>
         /// <param name="falls">떨어지기. 떨어지는 속도를 바꾼다</param>
-        /// <param name="positions">위치. 지금 위치를 바꾼다. 이전 위치는 이번 틱에 걸은 거리를 아는 데 읽는다</param>
+        /// <param name="positions">위치. 지금 위치를 바꾼다. 이전 위치는 이번 틱에 걸은 거리와 올라서는 중인지를 아는 데 읽는다</param>
         public static void Tick(
             IReadOnlyComponentArray<FallSettingComponent> fallSettings,
             IReadOnlyComponentArray<BodyShapeSettingComponent> bodyShapeSettings,

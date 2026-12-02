@@ -22,7 +22,7 @@ namespace QuietGrove.Systems
         /// <param name="walkableGroundSettings">걸을 수 있는 땅 설정. 읽기만 한다</param>
         /// <param name="falls">떨어지기. 읽기만 한다. 갖지 않은 엔티티도 움직인다</param>
         /// <param name="terrainLayer">지형 레이어. 읽기만 한다</param>
-        /// <param name="positions">위치. 이전 위치와 지금 위치를 바꾼다</param>
+        /// <param name="positions">위치. 지금 위치를 바꾼다</param>
         public static void Tick(
             IReadOnlyComponentArray<VelocityComponent> velocities,
             IReadOnlyComponentArray<BodyShapeSettingComponent> bodyShapeSettings,
@@ -63,8 +63,6 @@ namespace QuietGrove.Systems
             in TerrainLayerSingletonComponent terrainLayer,
             ref PositionComponent position)
         {
-            position.previous = position.current;
-
             Vector3 displacement = velocity.value * Time.fixedDeltaTime;
             if (displacement.sqrMagnitude < ObstacleQueryUtility.MINIMUM_DISTANCE * ObstacleQueryUtility.MINIMUM_DISTANCE)
             {
