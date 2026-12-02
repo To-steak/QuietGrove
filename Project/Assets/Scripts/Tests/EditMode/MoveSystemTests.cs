@@ -1054,6 +1054,49 @@ namespace QuietGrove.Tests.EditMode
             Assert.That(advance, Is.LessThan(0.12f), "계단을 비스듬히 내려가는 한 틱에 설정 속도(0.1m)보다 멀리 나아갔다");
         }
 
+        /// <summary>
+        /// 어디에서 어느 각도로 출발해도, 설정 속도를 넘지 않고 계단을 끝까지 비스듬히 내려간다.
+        /// </summary>
+        /// <param name="rise">단 높이 (m)</param>
+        /// <param name="tread">디딤 (m)</param>
+        [TestCase(0.25f, 0.28f)]
+        [TestCase(0.3f, 0.3f)]
+        [TestCase(0.3f, 0.35f)]
+        [TestCase(0.4f, 0.35f)]
+        [TestCase(0.44f, 0.35f)]
+        public void DescendsStairsDiagonallyFromAnyPosition(float rise, float tread)
+        {
+            UsePlayerBody();
+            CreateDescendingStairs(rise, tread, false);
+
+            // 한 틱에 수평으로 가장 멀리 나아간 거리와, 끝까지 내려가지 못한 횟수
+            float advance = 0f;
+            int stoppedCount = 0;
+            foreach (float angleDegrees in new[] { 30f, 45f, 60f, 75f })
+            {
+                Vector3 direction = Quaternion.Euler(0f, -angleDegrees, 0f) * Vector3.right;
+                for (int startIndex = 0; startIndex < 5; startIndex++)
+                {
+                    _storage.positions.values[0].current = ORIGIN + new Vector3(1.8f + startIndex * 0.02f, 0f, -9f);
+                    for (int tickIndex = 0; tickIndex < 150; tickIndex++)
+                    {
+                        Vector3 previousOffset = Offset();
+                        Tick(direction, 1);
+                        Vector3 movement = Offset() - previousOffset;
+                        advance = Mathf.Max(advance, new Vector2(movement.x, movement.z).magnitude);
+                    }
+
+                    if (Offset().y > -rise * 5f + TOLERANCE)
+                    {
+                        stoppedCount++;
+                    }
+                }
+            }
+
+            Assert.That(advance, Is.LessThan(0.12f), $"비스듬히 내려가는 한 틱에 설정 속도(0.1m)보다 멀리 나아갔다. 끝까지 내려가지 못한 횟수는 {stoppedCount}");
+            Assert.That(stoppedCount, Is.EqualTo(0), "20번 가운데 계단을 끝까지 내려가지 못한 횟수");
+        }
+
         private void Tick(Vector3 direction, int tickCount)
         {
             Physics.SyncTransforms();

@@ -383,10 +383,18 @@ namespace QuietGrove.Systems
             float avoidanceDistance = (SKIN_WIDTH - gap) / horizontalLength;
 
             // 내려가다 단의 모서리가 몸의 둥근 아래쪽에 닿으면 다 비켜서기에 너무 멀 수 있다. 한 틱에 움직이는 거리까지만 비켜선다.
-            // 이미 움직인 거리는 뺀다. 빼지 않으면 계단을 내려갈 때 등 뒤의 모서리에 떠밀려 설정 속도보다 빨라진다
+            // 이미 모서리에서 멀어지고 있으면 움직인 거리와 합친 수평 이동이 그 거리를 넘지 않게 한다.
+            // 넘으면 계단을 내려갈 때 등 뒤의 모서리에 떠밀려 설정 속도보다 빨라진다
             if (isLimited)
             {
-                avoidanceDistance = Mathf.Min(avoidanceDistance, maximumDistance - Mathf.Max(0f, movedDistance));
+                float limitDistance = maximumDistance;
+                if (movedDistance > MINIMUM_DISTANCE)
+                {
+                    float remainingSquare = maximumDistance * maximumDistance - movement.sqrMagnitude;
+                    limitDistance = Mathf.Sqrt(Mathf.Max(0f, movedDistance * movedDistance + remainingSquare)) - movedDistance;
+                }
+
+                avoidanceDistance = Mathf.Min(avoidanceDistance, limitDistance);
                 if (avoidanceDistance < MINIMUM_DISTANCE)
                 {
                     return false;
