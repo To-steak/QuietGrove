@@ -78,4 +78,5 @@ crashlytics-build.properties
 # Assets
 /.vscode/
 /[Aa]ssets/[Ll]ocal Assets/
+/[Pp]ackages/com.occasoftware.super-simple-skybox/
 
