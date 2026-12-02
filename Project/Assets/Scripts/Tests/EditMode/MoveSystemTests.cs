@@ -397,6 +397,38 @@ namespace QuietGrove.Tests.EditMode
         }
 
         /// <summary>
+        /// 몸이 커도 턱 높이를 함께 키우면 걸을 수 있는 경사에서 수평 속도를 유지한다.
+        /// </summary>
+        [Test]
+        public void ClimbsWalkableSlopeWithLargeBodyAndHighStep()
+        {
+            UseLargeBody();
+            _storage.walkableGroundSettings.values[0].stepHeight = 0.45f;
+            CreateFloor();
+            CreateRamp(44f);
+
+            Tick(Vector3.right, 60);
+
+            Assert.That(Offset().x, Is.EqualTo(6f).Within(0.05f));
+        }
+
+        /// <summary>
+        /// 몸이 커도 턱 높이를 함께 키우면 계단을 올라간다.
+        /// </summary>
+        [Test]
+        public void ClimbsLowStairsWithLargeBodyAndHighStep()
+        {
+            UseLargeBody();
+            _storage.walkableGroundSettings.values[0].stepHeight = 0.45f;
+            CreateFloor();
+            CreateStairs();
+
+            Tick(Vector3.right, 100);
+
+            Assert.That(Offset().y, Is.EqualTo(1f).Within(TOLERANCE));
+        }
+
+        /// <summary>
         /// 벽에 겹친 채 시작해도 벽을 뚫고 지나가지 않는다.
         /// </summary>
         [Test]
@@ -408,6 +440,24 @@ namespace QuietGrove.Tests.EditMode
             Tick(Vector3.right, 100);
 
             Assert.That(Offset().x, Is.LessThan(0.6f), "벽과 겹친 채 시작해 벽 쪽으로 걸으니 두께 1m 벽을 통과했다");
+        }
+
+        /// <summary>
+        /// 벽에 겹친 채 벽 쪽으로 비스듬히 걸으면 더 파고들지 않고 벽을 따라 미끄러진다.
+        /// </summary>
+        /// <param name="wallDirection">벽 쪽으로 향하는 정도. 벽과 나란한 쪽은 1이다</param>
+        [TestCase(1f)]
+        [TestCase(0.3f)]
+        [TestCase(0.05f)]
+        public void SlidesAlongOverlappedWall(float wallDirection)
+        {
+            CreateFloor();
+            CreateBox(new Vector3(0.6f, 1f, 0f), new Vector3(1f, 4f, 40f), Quaternion.identity);
+
+            Tick(new Vector3(wallDirection, 0f, 1f).normalized, 100);
+
+            Assert.That(Offset().x, Is.LessThanOrEqualTo(TOLERANCE), "겹친 벽 안으로 더 파고들었다");
+            Assert.That(Offset().z, Is.GreaterThan(6f));
         }
 
         /// <summary>
@@ -485,7 +535,7 @@ namespace QuietGrove.Tests.EditMode
             CreateBox(center, new Vector3(10f, 1f, 20f), rotation);
         }
 
-        // PlayerDefinition 에셋에 있는 몸 크기와 같다
+        // 리뷰할 때 PlayerDefinition 에셋에 있던 몸 크기
         private void UseLargeBody()
         {
             _storage.bodyShapeSettings.values[0] = new BodyShapeSettingComponent { radius = 0.6f, height = 3f };

@@ -15,6 +15,8 @@ namespace QuietGrove.Systems
         private const int MAXIMUM_SLIDES = 3;
         // 벽과 띄워 두는 거리 (m). 붙어 버리면 다음 질의가 그 벽을 찾지 못한다
         private const float SKIN_WIDTH = 0.02f;
+        // 겹친 몸을 얇게 할 때 반지름을 맞추는 정밀도 (m)
+        private const float RADIUS_PRECISION = 0.001f;
         // 남은 거리가 이보다 짧으면 다 움직인 것으로 본다 (m)
         private const float MINIMUM_DISTANCE = 0.0001f;
 
@@ -67,22 +69,57 @@ namespace QuietGrove.Systems
                 return;
             }
 
-            Vector3 target = Slide(position.current, displacement, in bodyShape, in walkableGround, in terrainLayer);
+            // 질의는 이미 겹친 벽을 찾지 못한다. 겹쳐 있으면 겹치지 않을 만큼 얇은 몸으로 움직여, 더 파고들지 않고 빠져나오게 한다
+            BodyShapeSettingComponent clearShape = bodyShape;
+            clearShape.radius = FindClearRadius(position.current, in bodyShape, in walkableGround, in terrainLayer);
+
+            Vector3 target = Slide(position.current, displacement, in clearShape, in walkableGround, in terrainLayer);
 
             // 다닐 수 있는 땅이 없으면 그 자리에 멈춘다. 실패가 아니라 막힌 것이라 로그를 찍지 않는다
-            if (!TryMoveToGround(displacement, in bodyShape, in walkableGround, in terrainLayer, ref target))
+            if (!TryMoveToGround(displacement, in clearShape, in walkableGround, in terrainLayer, ref target))
             {
                 return;
             }
 
-            // 비켜설 자리가 없어 장애물 안으로 들어가게 되면 멈춘다. 이미 겹쳐 있었다면 빠져나올 수 있게 둔다
-            if (IsOverlapping(target, in bodyShape, in walkableGround, in terrainLayer)
-                && !IsOverlapping(position.current, in bodyShape, in walkableGround, in terrainLayer))
+            // 비켜설 자리가 없어 장애물 안으로 들어가게 되면 멈춘다. 몸의 중심까지 겹쳐 있었다면 빠져나올 수 있게 둔다
+            if (IsOverlapping(target, clearShape.radius - SKIN_WIDTH, in clearShape, in walkableGround, in terrainLayer)
+                && !IsOverlapping(position.current, clearShape.radius - SKIN_WIDTH, in clearShape, in walkableGround, in terrainLayer))
             {
                 return;
             }
 
             position.current = target;
+        }
+
+        // 장애물과 겹치지 않는 가장 큰 반지름. 몸의 중심까지 겹쳐 있으면 원래 반지름을 그대로 돌려준다
+        private static float FindClearRadius(
+            Vector3 position,
+            in BodyShapeSettingComponent bodyShape,
+            in WalkableGroundSettingComponent walkableGround,
+            in TerrainLayerSingletonComponent terrainLayer)
+        {
+            if (!IsOverlapping(position, bodyShape.radius, in bodyShape, in walkableGround, in terrainLayer))
+            {
+                return bodyShape.radius;
+            }
+
+            BodyShapeSettingComponent thinShape = bodyShape;
+            float clearRadius = 0f;
+            float overlappingRadius = bodyShape.radius;
+            while (overlappingRadius - clearRadius > RADIUS_PRECISION)
+            {
+                thinShape.radius = (clearRadius + overlappingRadius) * 0.5f;
+                if (IsOverlapping(position, thinShape.radius, in thinShape, in walkableGround, in terrainLayer))
+                {
+                    overlappingRadius = thinShape.radius;
+                }
+                else
+                {
+                    clearRadius = thinShape.radius;
+                }
+            }
+
+            return clearRadius > SKIN_WIDTH ? clearRadius : bodyShape.radius;
         }
 
         // 수평으로 움직이고, 벽을 만나면 남은 거리를 벽과 나란한 방향으로 돌린다
@@ -114,7 +151,9 @@ namespace QuietGrove.Systems
                     break;
                 }
 
-                float movableDistance = Mathf.Clamp(hit.distance - SKIN_WIDTH, 0f, distance);
+                // 비스듬히 다가가도 벽과의 수직 거리가 SKIN_WIDTH보다 줄지 않게 한다
+                float approach = Mathf.Max(MINIMUM_DISTANCE, -Vector3.Dot(direction, hit.normal));
+                float movableDistance = Mathf.Clamp(hit.distance - SKIN_WIDTH / approach, 0f, distance);
                 target += direction * movableDistance;
                 remaining = direction * (distance - movableDistance);
 
@@ -239,15 +278,16 @@ namespace QuietGrove.Systems
             return true;
         }
 
+        // 캡슐의 자리는 그대로 두고, 주어진 반지름으로 겹치는지 확인한다
         private static bool IsOverlapping(
             Vector3 position,
+            float radius,
             in BodyShapeSettingComponent bodyShape,
             in WalkableGroundSettingComponent walkableGround,
             in TerrainLayerSingletonComponent terrainLayer)
         {
             BodyShapeUtility.GetObstacleCapsule(position, in bodyShape, in walkableGround, out Vector3 bottom, out Vector3 top);
-            return Physics.CheckCapsule(
-                bottom, top, bodyShape.radius - SKIN_WIDTH, terrainLayer.layers, QueryTriggerInteraction.Ignore);
+            return Physics.CheckCapsule(bottom, top, radius, terrainLayer.layers, QueryTriggerInteraction.Ignore);
         }
     }
 }
