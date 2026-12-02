@@ -1633,7 +1633,7 @@ namespace QuietGrove.Tests.EditMode
             _storage.velocities.values[0].value = direction * SPEED;
             for (int tickIndex = 0; tickIndex < tickCount; tickIndex++)
             {
-                PreviousPositionSystem.Tick(_storage.positions);
+                SavePreviousPositionSystem.Tick(_storage.positions);
                 MoveSystem.Tick(
                     _storage.velocities,
                     _storage.bodyShapeSettings,

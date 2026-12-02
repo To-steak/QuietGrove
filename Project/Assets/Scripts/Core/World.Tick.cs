@@ -9,7 +9,7 @@ namespace QuietGrove.Core
         /// </summary>
         public void Tick()
         {
-            PreviousPositionSystem.Tick(_storage.positions);
+            SavePreviousPositionSystem.Tick(_storage.positions);
             MoveInputSystem.Tick(in _moveCommand, _storage.inputReceivers, _storage.moveSpeedSettings, _storage.velocities);
             TurnSystem.Tick(_storage.velocities, _storage.turnSpeedSettings, _storage.facings);
             MoveSystem.Tick(

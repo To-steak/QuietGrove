@@ -106,7 +106,7 @@ namespace QuietGrove.Tests.EditMode
 
             for (int tickIndex = 0; tickIndex < 100; tickIndex++)
             {
-                PreviousPositionSystem.Tick(_storage.positions);
+                SavePreviousPositionSystem.Tick(_storage.positions);
                 MoveSystem.Tick(
                     _storage.velocities,
                     _storage.bodyShapeSettings,
@@ -136,7 +136,7 @@ namespace QuietGrove.Tests.EditMode
             Physics.SyncTransforms();
             for (int tickIndex = 0; tickIndex < tickCount; tickIndex++)
             {
-                PreviousPositionSystem.Tick(_storage.positions);
+                SavePreviousPositionSystem.Tick(_storage.positions);
                 FallSystem.Tick(
                     _storage.fallSettings,
                     _storage.bodyShapeSettings,
