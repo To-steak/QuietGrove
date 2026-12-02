@@ -81,9 +81,19 @@ namespace QuietGrove.Systems
                 return;
             }
 
+            // 원래 몸으로 SKIN_WIDTH까지만 겹침을 받아들인다. 얇은 몸을 기준으로 받아들이면 틱마다 겹침이 쌓인다
+            BodyShapeSettingComponent limitShape = bodyShape;
+            float limitRadius = bodyShape.radius - SKIN_WIDTH;
+            if (IsOverlapping(position.current, limitRadius, in limitShape, in walkableGround, in terrainLayer))
+            {
+                // 이미 더 깊이 겹쳐 있으면 지금보다 파고들지만 않게 한다
+                limitShape = clearShape;
+                limitRadius = clearShape.radius;
+            }
+
             // 비켜설 자리가 없어 장애물 안으로 들어가게 되면 멈춘다. 몸의 중심까지 겹쳐 있었다면 빠져나올 수 있게 둔다
-            if (IsOverlapping(target, clearShape.radius - SKIN_WIDTH, in clearShape, in walkableGround, in terrainLayer)
-                && !IsOverlapping(position.current, clearShape.radius - SKIN_WIDTH, in clearShape, in walkableGround, in terrainLayer))
+            if (IsOverlapping(target, limitRadius, in limitShape, in walkableGround, in terrainLayer)
+                && !IsOverlapping(position.current, limitRadius, in limitShape, in walkableGround, in terrainLayer))
             {
                 return;
             }
