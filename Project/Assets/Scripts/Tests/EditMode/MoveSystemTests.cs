@@ -876,6 +876,88 @@ namespace QuietGrove.Tests.EditMode
             Assert.That(Offset().z, Is.GreaterThan(1f), "몸의 아래쪽이 모서리에 겹친 채 비스듬히 걷자 따라 가지 못하고 멈췄다");
         }
 
+        /// <summary>
+        /// 가파른 계단을 내려가는 도중에도 옆이나 뒤로 걸을 수 있다.
+        /// </summary>
+        /// <param name="rise">단 높이 (m)</param>
+        /// <param name="tread">디딤 (m)</param>
+        [TestCase(0.3f, 0.35f)]
+        [TestCase(0.4f, 0.25f)]
+        public void CanLeaveDescendingStairs(float rise, float tread)
+        {
+            UsePlayerBody();
+            CreateDescendingStairs(rise, tread, false);
+            Tick(Vector3.right, 30);
+            Vector3 stairPosition = _storage.positions.values[0].current;
+
+            // 세 방향 가운데 가장 멀리 간 거리
+            float farthestDistance = 0f;
+            foreach (Vector3 direction in new[] { Vector3.forward, Vector3.back, Vector3.left })
+            {
+                _storage.positions.values[0].current = stairPosition;
+                Tick(direction, 50);
+                farthestDistance = Mathf.Max(farthestDistance, Vector3.Distance(_storage.positions.values[0].current, stairPosition));
+            }
+
+            Assert.That(farthestDistance, Is.GreaterThan(1f), "계단을 내려가다 멈춘 뒤 옆으로도 뒤로도 움직이지 못한다");
+        }
+
+        /// <summary>
+        /// 내리막 홈을 걷는 동안 좌우로 떨지 않는다.
+        /// </summary>
+        /// <param name="width">홈의 폭 (m). 1.4면 몸이 홈 안에 들어간다</param>
+        [TestCase(1.4f)]
+        [TestCase(0.8f)]
+        public void DoesNotShakeInDescendingGroove(float width)
+        {
+            UsePlayerBody();
+            CreateDescendingStairs(0.15f, 0.4f, false);
+            CreateBox(new Vector3(10f, -1f, width * 0.5f + 5f), new Vector3(20f, 2f, 10f), Quaternion.identity);
+            CreateBox(new Vector3(10f, -1f, -width * 0.5f - 5f), new Vector3(20f, 2f, 10f), Quaternion.identity);
+            _storage.positions.values[0].current = ORIGIN + Vector3.forward * 0.07f;
+            Tick(Vector3.right, 60);
+
+            float minimum = Offset().z;
+            float maximum = minimum;
+            for (int tickIndex = 0; tickIndex < 20; tickIndex++)
+            {
+                Tick(Vector3.right, 1);
+                minimum = Mathf.Min(minimum, Offset().z);
+                maximum = Mathf.Max(maximum, Offset().z);
+            }
+
+            Assert.That(maximum - minimum, Is.LessThan(0.02f), "몸보다 좁은 내리막 홈을 걷는 동안 좌우로 떤다");
+        }
+
+        /// <summary>
+        /// 가파른 계단을 비스듬히 내려가도 한 틱에 설정 속도보다 멀리 나아가지 않는다.
+        /// </summary>
+        /// <param name="angleDegrees">계단을 똑바로 내려가는 방향에서 옆으로 튼 각도 (도)</param>
+        [TestCase(0f)]
+        [TestCase(45f)]
+        [TestCase(60f)]
+        [TestCase(75f)]
+        public void KeepsSpeedOnDiagonallyDescendingStairs(float angleDegrees)
+        {
+            UsePlayerBody();
+            CreateDescendingStairs(0.3f, 0.3f, false);
+            _storage.positions.values[0].current = ORIGIN + Vector3.right * 1.8f;
+            Vector3 direction = Quaternion.Euler(0f, -angleDegrees, 0f) * Vector3.right;
+
+            // 한 틱에 수평으로 가장 멀리 나아간 거리
+            float advance = 0f;
+            for (int tickIndex = 0; tickIndex < 60; tickIndex++)
+            {
+                Vector3 previousOffset = Offset();
+                Tick(direction, 1);
+                Vector3 movement = Offset() - previousOffset;
+                advance = Mathf.Max(advance, new Vector2(movement.x, movement.z).magnitude);
+            }
+
+            Assert.That(Offset().y, Is.LessThan(-0.5f), "계단을 내려가지 못했다");
+            Assert.That(advance, Is.LessThan(0.12f), "계단을 비스듬히 내려가는 한 틱에 설정 속도(0.1m)보다 멀리 나아갔다");
+        }
+
         private void Tick(Vector3 direction, int tickCount)
         {
             Physics.SyncTransforms();
