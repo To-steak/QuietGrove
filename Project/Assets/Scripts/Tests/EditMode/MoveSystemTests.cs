@@ -843,6 +843,7 @@ namespace QuietGrove.Tests.EditMode
         [TestCase(-0.05f, 0.46f)]
         [TestCase(0.1f, 0.5f)]
         [TestCase(0.015f, 0.46f)]
+        [TestCase(0.3f, 0.7f)]
         public void StopsAtHighStepBesideOverlappedWall(float overlap, float boxHeight)
         {
             UsePlayerBody();
@@ -854,6 +855,25 @@ namespace QuietGrove.Tests.EditMode
             Tick(Vector3.forward, 60);
 
             Assert.That(Offset().z, Is.LessThan(2f), "옆벽에 겹친 채 걷자 턱보다 높은 상자 안으로 들어갔다");
+        }
+
+        /// <summary>
+        /// 몸의 둥근 아래쪽이 상자 모서리에 얕게 겹쳐 있어도, 옆벽이나 상자 쪽으로 비스듬히 걸으면 따라 미끄러진다.
+        /// </summary>
+        /// <param name="sideDirection">옆으로 향하는 정도. 음수면 옆벽 쪽, 양수면 상자 쪽이다</param>
+        [TestCase(-1f)]
+        [TestCase(1f)]
+        public void SlidesWhenBodyBottomOverlapsEdge(float sideDirection)
+        {
+            UsePlayerBody();
+            CreateFloor();
+            // 시작할 때 몸의 아래쪽과 0.008m 겹친 상자와, 몸과 0.02m 떨어진 옆벽
+            CreateBox(new Vector3(1.22f, 0.25f, 0f), new Vector3(2f, 0.5f, 40f), Quaternion.identity);
+            CreateBox(new Vector3(-1.12f, 0f, 0f), new Vector3(1f, 20f, 40f), Quaternion.identity);
+
+            Tick(new Vector3(sideDirection, 0f, 1f).normalized, 50);
+
+            Assert.That(Offset().z, Is.GreaterThan(1f), "몸의 아래쪽이 모서리에 겹친 채 비스듬히 걷자 따라 가지 못하고 멈췄다");
         }
 
         private void Tick(Vector3 direction, int tickCount)

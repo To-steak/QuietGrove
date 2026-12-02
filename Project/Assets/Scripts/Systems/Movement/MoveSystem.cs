@@ -191,10 +191,7 @@ namespace QuietGrove.Systems
                 }
 
                 Vector3 direction = remaining / distance;
-                BodyShapeUtility.GetObstacleCapsule(target, in bodyShape, in walkableGround, out Vector3 bottom, out Vector3 top);
-                if (!Physics.CapsuleCast(
-                        bottom, top, radius, direction, out RaycastHit hit, distance + SKIN_WIDTH,
-                        terrainLayer.layers, QueryTriggerInteraction.Ignore))
+                if (!TryFindObstacle(target, direction, distance + SKIN_WIDTH, radius, in bodyShape, in walkableGround, in terrainLayer, out RaycastHit hit))
                 {
                     target += remaining;
                     break;
@@ -336,10 +333,9 @@ namespace QuietGrove.Systems
                 return false;
             }
 
-            BodyShapeUtility.GetObstacleCapsule(position, in bodyShape, in walkableGround, out Vector3 bottom, out Vector3 top);
-            if (!Physics.CapsuleCast(
-                    bottom, top, radius, Vector3.up * Mathf.Sign(heightChange), out RaycastHit hit, distance + SKIN_WIDTH,
-                    terrainLayer.layers, QueryTriggerInteraction.Ignore))
+            if (!TryFindObstacle(
+                    position, Vector3.up * Mathf.Sign(heightChange), distance + SKIN_WIDTH, radius, in bodyShape, in walkableGround, in terrainLayer,
+                    out RaycastHit hit))
             {
                 return false;
             }
@@ -384,6 +380,39 @@ namespace QuietGrove.Systems
 
             avoidance = horizontalNormal / horizontalLength * avoidanceDistance;
             return true;
+        }
+
+        // 주어진 반지름의 몸이 움직이다 처음 닿는 장애물을 찾는다
+        private static bool TryFindObstacle(
+            Vector3 position,
+            Vector3 direction,
+            float distance,
+            float radius,
+            in BodyShapeSettingComponent bodyShape,
+            in WalkableGroundSettingComponent walkableGround,
+            in TerrainLayerSingletonComponent terrainLayer,
+            out RaycastHit hit)
+        {
+            BodyShapeUtility.GetObstacleCapsule(position, in bodyShape, in walkableGround, out Vector3 bottom, out Vector3 top);
+            bool hasHit = Physics.CapsuleCast(
+                bottom, top, radius, direction, out hit, distance, terrainLayer.layers, QueryTriggerInteraction.Ignore);
+            if (radius >= bodyShape.radius)
+            {
+                return hasHit;
+            }
+
+            // 몸이 얇아지면 맨 아래가 들려 턱보다 높은 장애물을 놓친다. 맨 아래를 턱 높이까지 내린 몸으로도 찾아 더 가까운 것을 쓴다.
+            // 내린 몸은 모서리와 겹쳐 그 장애물을 찾지 못할 수 있어, 앞의 질의를 대신하지는 못한다
+            Vector3 loweredBottom = bottom + Vector3.down * (bodyShape.radius - radius);
+            if (Physics.CapsuleCast(
+                    loweredBottom, top, radius, direction, out RaycastHit loweredHit, hasHit ? hit.distance : distance,
+                    terrainLayer.layers, QueryTriggerInteraction.Ignore))
+            {
+                hit = loweredHit;
+                return true;
+            }
+
+            return hasHit;
         }
 
         // 캡슐의 자리는 그대로 두고, 주어진 반지름으로 겹치는지 확인한다
