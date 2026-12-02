@@ -675,6 +675,26 @@ namespace QuietGrove.Tests.EditMode
             Assert.That(Offset().y, Is.EqualTo(1.25f).Within(TOLERANCE), "단 높이 0.25m, 디딤 0.28m 계단을 끝까지 오르지 못했다");
         }
 
+        /// <summary>
+        /// 어디에서 출발해도 디딤이 좁은 계단을 끝까지 올라간다.
+        /// </summary>
+        /// <param name="startOffset">시작 위치를 X로 옮긴 거리 (m). 계단 앞에서 발이 놓이는 자리가 달라진다</param>
+        [TestCase(0.02f)]
+        [TestCase(0.04f)]
+        [TestCase(0.06f)]
+        [TestCase(0.08f)]
+        public void ClimbsNarrowStairsFromAnyPosition(float startOffset)
+        {
+            UsePlayerBody();
+            CreateFloor();
+            CreateStairs(0.25f, 0.28f, false);
+            _storage.positions.values[0].current = ORIGIN + Vector3.right * startOffset;
+
+            Tick(Vector3.right, 150);
+
+            Assert.That(Offset().y, Is.EqualTo(1.25f).Within(TOLERANCE), "단 높이 0.25m, 디딤 0.28m 계단을 끝까지 오르지 못했다");
+        }
+
         private void Tick(Vector3 direction, int tickCount)
         {
             Physics.SyncTransforms();

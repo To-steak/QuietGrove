@@ -193,13 +193,13 @@ namespace QuietGrove.Systems
                     break;
                 }
 
-                // 비스듬히 다가가도 벽과의 수직 거리가 SKIN_WIDTH보다 줄지 않게 한다
-                float approach = Mathf.Max(MINIMUM_DISTANCE, -Vector3.Dot(direction, hit.normal));
+                // 벽에 비스듬히 다가갈수록 더 일찍 멈춰 벽과 바짝 붙지 않게 한다. 벽이 질의 거리 바로 밖에 있던 틱에는 SKIN_WIDTH보다 가까워질 수 있다.
+                // 면의 위아래 기울기는 빼고 본다. 넣으면 캡슐의 둥근 아래쪽이 계단 모서리에 닿을 때 너무 멀리 멈춘다
+                Vector3 wallNormal = new Vector3(hit.normal.x, 0f, hit.normal.z).normalized;
+                float approach = Mathf.Max(MINIMUM_DISTANCE, -Vector3.Dot(direction, wallNormal));
                 float movableDistance = Mathf.Clamp(hit.distance - SKIN_WIDTH / approach, 0f, distance);
                 target += direction * movableDistance;
                 remaining = direction * (distance - movableDistance);
-
-                Vector3 wallNormal = new Vector3(hit.normal.x, 0f, hit.normal.z).normalized;
                 remaining -= wallNormal * Mathf.Min(0f, Vector3.Dot(remaining, wallNormal));
             }
 
