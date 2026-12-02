@@ -10,6 +10,8 @@ namespace QuietGrove.Systems
     /// </summary>
     public static class FallSystem
     {
+        // 닿은 면의 반대쪽에서 돌려 보는 각도 (도). 앞에서부터 찾는다
+        private static readonly float[] SLIDE_TURN_DEGREES = { 0f, 60f, -60f };
         // 미끄러질 거리를 절반씩 줄여 보는 최대 횟수. 좁은 틈에서 반대쪽으로 지나치지 않게 한다
         private const int MAXIMUM_SLIDE_HALVINGS = 5;
         // 몸이 모서리에 먼저 닿아도 땅까지 남은 거리가 이보다 짧으면 선 것으로 본다 (m)
@@ -260,27 +262,34 @@ namespace QuietGrove.Systems
             float slideDistance = fallSetting.slideSpeed * Time.fixedDeltaTime;
             Vector3 movement = position.current - position.previous;
             movement.y = 0f;
+            float limitDistance = Mathf.Max(movement.magnitude, slideDistance);
             Vector3 slide = horizontalNormal / horizontalLength * (slideDistance * Mathf.Abs(normal.y));
-            Vector3 displacement = Vector3.ClampMagnitude(movement + slide, Mathf.Max(movement.magnitude, slideDistance)) - movement;
-            if (displacement.magnitude < ObstacleQueryUtility.MINIMUM_DISTANCE)
-            {
-                // 이미 벗어나는 쪽으로 걷고 있다
-                return true;
-            }
-
             float currentDistance = FindClearFallDistance(position.current, radius, in bodyShape, in walkableGround, in terrainLayer);
-            for (int halvingIndex = 0; halvingIndex <= MAXIMUM_SLIDE_HALVINGS; halvingIndex++)
+
+            // 안쪽으로 꺾인 모서리에서는 한 면에서 멀어져도 다른 면에 걸려 있으므로, 옆으로 돌린 방향도 찾는다
+            for (int turnIndex = 0; turnIndex < SLIDE_TURN_DEGREES.Length; turnIndex++)
             {
-                Vector3 target = ObstacleQueryUtility.FindSlideTarget(
-                    position.current, displacement, radius, in bodyShape, in walkableGround, in terrainLayer);
-                float targetDistance = FindClearFallDistance(target, radius, in bodyShape, in walkableGround, in terrainLayer);
-                if (targetDistance > currentDistance + ObstacleQueryUtility.MINIMUM_DISTANCE)
+                Vector3 turnedSlide = Quaternion.Euler(0f, SLIDE_TURN_DEGREES[turnIndex], 0f) * slide;
+                Vector3 displacement = Vector3.ClampMagnitude(movement + turnedSlide, limitDistance) - movement;
+                if (displacement.magnitude < ObstacleQueryUtility.MINIMUM_DISTANCE)
                 {
-                    position.current = target;
+                    // 이미 벗어나는 쪽으로 걷고 있다
                     return true;
                 }
 
-                displacement *= 0.5f;
+                for (int halvingIndex = 0; halvingIndex <= MAXIMUM_SLIDE_HALVINGS; halvingIndex++)
+                {
+                    Vector3 target = ObstacleQueryUtility.FindSlideTarget(
+                        position.current, displacement, radius, in bodyShape, in walkableGround, in terrainLayer);
+                    float targetDistance = FindClearFallDistance(target, radius, in bodyShape, in walkableGround, in terrainLayer);
+                    if (targetDistance > currentDistance + ObstacleQueryUtility.MINIMUM_DISTANCE)
+                    {
+                        position.current = target;
+                        return true;
+                    }
+
+                    displacement *= 0.5f;
+                }
             }
 
             return false;

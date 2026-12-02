@@ -1429,6 +1429,27 @@ namespace QuietGrove.Tests.EditMode
         }
 
         /// <summary>
+        /// 안쪽으로 꺾인 낭떠러지 모서리에서 멈추면, 두 모서리 사이에 걸리지 않고 아래 땅까지 떨어진다.
+        /// </summary>
+        /// <param name="cornerDegrees">두 낭떠러지 사이의 빈 곳의 각도 (도)</param>
+        /// <param name="overDistance">꺾인 곳에서 빈 곳의 가운데로 떨어진 거리 (m)</param>
+        /// <param name="sideDistance">가운데에서 한쪽으로 치우친 거리 (m)</param>
+        [Test]
+        public void FallsAtInnerCliffCorner(
+            [Values(90f, 120f, 150f)] float cornerDegrees,
+            [Values(0.1f, 0.3f, 0.6f, 0.8f)] float overDistance,
+            [Values(-0.05f, 0f, 0.02f)] float sideDistance)
+        {
+            UsePlayerBody();
+            CreateInnerCliffCorner(cornerDegrees);
+            PlaceAt(new Vector3(overDistance, 0f, sideDistance));
+
+            Tick(Vector3.zero, 200);
+
+            Assert.That(Offset().y, Is.EqualTo(-3f).Within(TOLERANCE), "안쪽 모서리에 걸린 채 멈췄다");
+        }
+
+        /// <summary>
         /// 가파른 비탈의 맨 위쪽 면에 발이 닿은 채 놓여도 아래 땅까지 미끄러져 내려온다.
         /// </summary>
         /// <param name="slopeDegrees">비탈의 기울기 (도)</param>
@@ -1536,6 +1557,18 @@ namespace QuietGrove.Tests.EditMode
             CreateCliff(3f);
             Quaternion rotation = Quaternion.Euler(0f, 0f, -slopeDegrees);
             CreateBox(new Vector3(2f, 0f, 0f) + rotation * new Vector3(2.5f, -0.5f, 0f), new Vector3(5f, 1f, 40f), rotation);
+        }
+
+        // 원점에서 x 방향으로 벌어지는 빈 곳을 낭떠러지 두 개가 둘러싼다. 아래 땅은 3m 아래에 있다
+        private void CreateInnerCliffCorner(float cornerDegrees)
+        {
+            CreateBox(new Vector3(0f, -3.5f, 0f), new Vector3(60f, 1f, 60f), Quaternion.identity);
+            for (int sideIndex = -1; sideIndex <= 1; sideIndex += 2)
+            {
+                // 낭떠러지의 한 면이 원점을 지나고, 빈 곳의 반대쪽으로 10m 두껍다
+                Quaternion rotation = Quaternion.Euler(0f, sideIndex * cornerDegrees * 0.5f, 0f);
+                CreateBox(rotation * new Vector3(0f, -5f, -sideIndex * 5f), new Vector3(40f, 10f, 10f), rotation);
+            }
         }
 
         // 떨어지던 속도를 지우고 위치를 옮긴다
