@@ -695,6 +695,93 @@ namespace QuietGrove.Tests.EditMode
             Assert.That(Offset().y, Is.EqualTo(1.25f).Within(TOLERANCE), "단 높이 0.25m, 디딤 0.28m 계단을 끝까지 오르지 못했다");
         }
 
+        /// <summary>
+        /// 평평한 단 옆의 내리막을 나란히 걸으면 단의 모서리에 걸리지 않고 내려간다.
+        /// </summary>
+        /// <param name="startOffset">단에서 떨어진 거리 (m). 0.8이면 몸이 단에 닿지 않는다</param>
+        [TestCase(0.2f)]
+        [TestCase(0.8f)]
+        public void WalksDownhillBesideLedge(float startOffset)
+        {
+            UsePlayerBody();
+            Quaternion rotation = Quaternion.Euler(10f, 0f, 0f);
+            CreateBox(new Vector3(-5f, 0f, 0f) + rotation * new Vector3(0f, -0.5f, 0f), new Vector3(10f, 1f, 40f), rotation);
+            CreateBox(new Vector3(5f, -5f, 0f), new Vector3(10f, 10f, 40f), Quaternion.identity);
+            _storage.positions.values[0].current = ORIGIN + Vector3.left * startOffset;
+
+            Tick(Vector3.forward, 100);
+
+            Assert.That(Offset().z, Is.GreaterThan(6f), "단 옆의 10도 내리막을 나란히 내려가다 단의 모서리에 걸려 멈췄다");
+        }
+
+        /// <summary>
+        /// 낮은 턱 위의 가파른 비탈에 얕은 각도로 닿아도 비탈에서 튕겨 나오지 않는다.
+        /// </summary>
+        [Test]
+        public void DoesNotBounceOffSteepSlopeAboveLowStep()
+        {
+            UsePlayerBody();
+            CreateFloor();
+            CreateSteepSlopeAboveLowStep();
+            _storage.positions.values[0].current = ORIGIN + Vector3.left * 0.017f;
+
+            float backstep = MeasureBackstep(new Vector3(0.5f, 0f, 0.866f), 100);
+
+            Assert.That(backstep, Is.LessThan(0.05f), "비탈과 30도로 걷는데 한 틱에 비탈에서 멀리 튕겨 나왔다");
+        }
+
+        /// <summary>
+        /// 내려서는 턱 앞의 누운 벽에 얕은 각도로 닿아도 벽에서 튕겨 나오지 않는다.
+        /// </summary>
+        [Test]
+        public void DoesNotBounceOffSlopedWallAtDrop()
+        {
+            UsePlayerBody();
+            CreateDropInFrontOfSlopedWall();
+            _storage.positions.values[0].current = ORIGIN + Vector3.right * 0.02f;
+
+            float backstep = MeasureBackstep(new Vector3(0.4f, 0f, 0.9165f), 100);
+
+            Assert.That(backstep, Is.LessThan(0.05f), "벽과 24도로 걷는데 한 틱에 벽에서 멀리 튕겨 나왔다");
+        }
+
+        /// <summary>
+        /// 평지의 누운 벽에 얕은 각도로 닿으면 벽에서 튕겨 나오지 않는다.
+        /// </summary>
+        [Test]
+        public void DoesNotBounceOffSlopedWallOnFlatGround()
+        {
+            UsePlayerBody();
+            CreateFloor();
+            CreateSlopedWall();
+
+            float backstep = MeasureBackstep(new Vector3(0.5f, 0f, 0.866f), 100);
+
+            Assert.That(backstep, Is.LessThan(0.05f));
+        }
+
+        /// <summary>
+        /// 기울어진 천장에 닿아 멈춘 뒤 옆벽 쪽으로 비스듬히 되돌아가면 벽을 따라 내려간다.
+        /// </summary>
+        /// <param name="wallDirection">옆벽 쪽으로 향하는 정도. 벽과 나란한 쪽은 1이다</param>
+        [TestCase(1f)]
+        [TestCase(0f)]
+        public void SlidesAlongWallUnderSlantedCeiling(float wallDirection)
+        {
+            UsePlayerBody();
+            Quaternion rotation = Quaternion.Euler(-10f, 0f, 0f);
+            CreateBox(rotation * new Vector3(0f, -0.5f, 0f), new Vector3(40f, 1f, 40f), rotation);
+            CreateSlantedCeiling();
+            // 시작할 때 몸과 0.02m 떨어진 옆벽
+            CreateBox(new Vector3(-1.12f, 0f, 0f), new Vector3(1f, 20f, 40f), Quaternion.identity);
+            Tick(Vector3.forward, 100);
+            float stopOffset = Offset().z;
+
+            Tick(new Vector3(-wallDirection, 0f, -1f).normalized, 50);
+
+            Assert.That(stopOffset - Offset().z, Is.GreaterThan(1f), "천장에 닿은 채 옆벽 쪽으로 비스듬히 되돌아가자 벽을 따라 가지 못하고 멈췄다");
+        }
+
         private void Tick(Vector3 direction, int tickCount)
         {
             Physics.SyncTransforms();
@@ -793,6 +880,20 @@ namespace QuietGrove.Tests.EditMode
             Vector3 surfacePoint = new Vector3(0f, 1.8f, 0f) - normal * 0.65f;
             CreateBox(surfacePoint - normal * 0.5f, new Vector3(4f, 1f, 40f), rotation);
             return new Plane(normal, surfacePoint);
+        }
+
+        // 걷는 동안 한 틱에 -X로 가장 멀리 밀린 거리
+        private float MeasureBackstep(Vector3 direction, int tickCount)
+        {
+            float backstep = 0f;
+            for (int tickIndex = 0; tickIndex < tickCount; tickIndex++)
+            {
+                float previousOffset = Offset().x;
+                Tick(direction, 1);
+                backstep = Mathf.Max(backstep, previousOffset - Offset().x);
+            }
+
+            return backstep;
         }
 
         // 막힐 때까지 걸은 뒤, 계속 걷는 동안 X가 움직인 폭

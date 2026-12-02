@@ -1,0 +1,105 @@
+{
+  "summary": "QuietGrove의 두 커밋 사이 diff를 영역별 리뷰 에이전트로 나눠, 바뀐 코드와 그 참조를 따라 읽고 정해진 JSON 형식으로 지적을 모은다",
+  "agentCount": 1,
+  "logs": [],
+  "result": {
+    "date": "2026-12-03",
+    "base": "4741320",
+    "commit": "7143c53",
+    "context": "지난 diff 리뷰(Docs/Reviews/2026-12-03-move-fixes.json)의 이슈 #6~#11을 고친 변경이다. 이슈 #3(넓은 몸에 낮은 턱 높이)은 알려진 한계로 열어 두었고 테스트 2개가 실패하는 것이 정상이다. 플레이어 값은 반지름 0.6, 높이 2.4, 턱 높이 0.45, 최대 경사 45도, 속도 5m/s다.",
+    "request": [
+      {
+        "key": "A1",
+        "name": "A1. 이동 수정",
+        "files": [
+          "Project/Assets/Scripts/Systems/Movement/MoveSystem.cs",
+          "Project/Assets/Scripts/Utilities/TerrainQueryUtility.cs",
+          "Project/Assets/Scripts/Core/World.Editor.cs"
+        ],
+        "focus": "마지막 겹침 검사의 기준, 뒤로 밀리면 벽과 나란히 다시 움직이는 TryFindTarget, 디딤판을 훑는 HasWalkableGround, 수평 방향만 쓰는 Slide의 간격이 새로 만든 막힘, 떨림, 뚫림"
+      }
+    ],
+    "areas": [
+      {
+        "area": "A1. 이동 수정",
+        "filesRead": [
+          "Project/Assets/Scripts/Systems/Movement/MoveSystem.cs",
+          "Project/Assets/Scripts/Utilities/TerrainQueryUtility.cs",
+          "Project/Assets/Scripts/Core/World.Editor.cs",
+          "Project/Assets/Scripts/Utilities/BodyShapeUtility.cs",
+          "Project/Assets/Scripts/Editor/WalkableGroundGizmo.cs",
+          "Project/Assets/Scripts/Core/World.cs",
+          "Project/Assets/Scripts/Core/World.Spawn.cs",
+          "Project/Assets/Scripts/Core/World.Tick.cs",
+          "Docs/Reviews/2026-12-03-move-fixes.json"
+        ],
+        "findings": [
+          {
+            "title": "평평한 단 옆의 내리막을 나란히 내려가면, 단 모서리가 캡슐 아래쪽에 닿는 순간 멈춰 나아가지 못한다",
+            "file": "Project/Assets/Scripts/Systems/Movement/MoveSystem.cs",
+            "line": 93,
+            "category": "bug",
+            "severity": "medium",
+            "confidence": "high",
+            "description": "마지막 겹침 검사의 기준을 얇은 몸에서 원래 몸(반지름 - SKIN_WIDTH)으로 바꾼 줄(82~97)이 원인이다. 내리막에서 발이 낮아지면 옆에 있는 단의 모서리가 캡슐의 둥근 아래쪽으로 파고든다. 발이 단에서 수평 0.42m보다 가까우면 닿는 면의 수평 성분이 sin(45도) 이하라 TryFindWallAvoidance가 벽이 아니라며 비켜서지 않는다(333줄). 이동 방향은 단과 나란해서 Slide도 밀어내지 않는다. 그래서 겹침이 0.02m를 넘는 틱부터 이동 전체가 취소되고, 같은 입력이면 다음 틱도 결과가 같다. 4741320에서는 같은 자리에서 clearShape 기준으로 검사해 통과했다. 몸이 얇아지면서 면의 수평 성분이 커지고, 그것이 sin(45도)를 넘으면 비켜서기가 동작했다. 전제: 단의 윗면보다 내리막이 낮아지는 지형이고, 플레이어가 단의 옆면 가까이(발 기준 수평 0.42m 안)에서 나란히 걷는다. 4741320과의 차이는 한 틱에 파고드는 깊이가 0.02m보다 작은 약 11도 이하의 경사에서 난다.",
+            "failureScenario": "플레이어 값(반지름 0.6, 높이 2.4, 턱 0.45, 속도 5). 윗면이 y=0인 단이 x>=0에 있고, x<0은 z=0의 y=0에서 시작해 +Z로 내려가는 10도 경사로다. x=-0.2에서 +Z로 걷는다. 모서리가 발보다 0.484m 높아지면 캡슐에 닿는다(면의 수평 성분 0.33). 이후 한 틱에 0.0176m 내려가며 약 0.0166m씩 파고든다. 겹침이 0.02m를 넘는 첫 틱이나 둘째 틱에 이동이 취소되고, +Z를 계속 눌러도 경사로 중간에 멈춰 있다. 옆으로 벗어나는 쪽으로 걸어야 풀린다.",
+            "evidence": "MoveSystem.cs:83-97 `limitShape = bodyShape; limitRadius = bodyShape.radius - SKIN_WIDTH` ... `return;`, :330-336 `horizontalLength <= Mathf.Sin(...)` → return false, BodyShapeUtility.cs:26-27 (아래쪽 반구 중심 = 발 + 0.45 + 0.6), 4741320의 같은 곳 `IsOverlapping(target, clearShape.radius - SKIN_WIDTH, in clearShape, ...)`"
+          },
+          {
+            "title": "뒤로 밀렸는지를 이동 방향 내적만으로 봐서, 비스듬히 걸으면 벽에서 튕겨 나오는 옆 떨림이 남는다",
+            "file": "Project/Assets/Scripts/Systems/Movement/MoveSystem.cs",
+            "line": 118,
+            "category": "bug",
+            "severity": "medium",
+            "confidence": "high",
+            "description": "TryFindTarget은 Dot(target - start, displacement) >= 0이면 비켜선 결과를 그대로 받아들인다. 벽과 나란한 쪽으로 나아간 몫이 크면, 벽에서 멀어지는 쪽으로 한 틱 이동보다 훨씬 멀리 밀려도 내적은 양수다. 그러면 나란히 다시 움직이는 경로(123~133)를 타지 않고, 몇 틱 다가갔다가 한 번에 튕겨 나오기를 되풀이한다. 정면으로 걸을 때의 떨림(#7, #9)만 막혔다. 기존 테스트는 정면의 흔들림과 45도로 걸은 뒤의 z만 확인해서 드러나지 않는다. 전제: #7, #9와 같은 지형이고, 벽에 얕은 각도로 다가간다.",
+            "failureScenario": "테스트 지형 CreateSteepSlopeAboveLowStep(0.1m 수직 턱 위의 46도 비탈)에서 턱을 x=0으로 본다. 플레이어 값으로 벽과 30도인 방향(한 틱에 X +0.05, Z +0.0866)으로 걷는다. 발이 x=0.033에 들어간 틱에 0.131×cot46°+0.02로 밀려 x=-0.117이 된다. start는 x=-0.017이므로 내적은 -0.1×0.05 + 0.0866² = +0.0025라 받아들인다. 이후 -0.117 → -0.067 → -0.017 → -0.117을 되풀이해, 비탈을 따라 걷는 동안 3틱마다 옆으로 0.1m씩 튄다. CreateDropInFrontOfSlopedWall에서는 벽과 약 24도(한 틱에 X +0.04)로 걸으면 x=1.98에서 1.82로 5틱마다 약 0.16m씩 튄다.",
+            "evidence": "MoveSystem.cs:118 `if (Vector3.Dot(target - start, displacement) >= 0f) return true;`, :302 `Mathf.Max(0f, heightChange) * groundNormal.y / horizontalLength + SKIN_WIDTH`, :340 `(SKIN_WIDTH - gap) / horizontalLength` (둘 다 한 틱 이동 거리로 제한되지 않음), MoveSystemTests.cs의 SlidesAlongSteepSlopeAboveLowStep과 SlidesAlongDropInFrontOfSlopedWall은 45도와 Offset().z만 확인"
+          },
+          {
+            "title": "천장에 얕게 겹친 채 옆벽 쪽으로 비스듬히 걸으면 미끄러지지 않고 멈춘다",
+            "file": "Project/Assets/Scripts/Systems/Movement/MoveSystem.cs",
+            "line": 77,
+            "category": "bug",
+            "severity": "low",
+            "confidence": "high",
+            "description": "이동은 얇은 몸(clearShape)으로 계산하고 마지막 검사는 원래 몸으로 한다(83~94). 기울어진 천장에는 0.02m까지 겹칠 수 있다. 30도 천장이면 겹침 0.01m에도 반지름이 약 0.075m 줄어든다. 그동안 옆벽까지의 여유도 그만큼 커져 Slide가 옆벽을 찾지 못하고, 원래 몸으로는 옆벽에 0.02m 넘게 들어간 자리를 돌려준다. 마지막 검사가 이동을 통째로 취소하므로 벽을 따라 미끄러지지 않는다. 위치가 그대로라 같은 입력이면 계속 멈춘다. 4741320에서는 얇은 몸 기준이라 통과했다(옆벽에 파고드는 대신 미끄러졌다). 원인이 된 줄은 82~97이다. 전제: 오르막에서 기울어진 천장에 머리가 닿아 멈춘 상태이고 바로 옆에 다른 콜라이더의 벽이 있다.",
+            "failureScenario": "DoesNotSinkIntoSlantedCeilingOnUphill의 지형(10도 오르막, X쪽으로 30도 기운 천장)에서 -X쪽에 수직 벽을 더하고 벽에서 0.02m 떨어져 선다. +Z로 올라가다 천장과 0.01m 겹친 채 멈춘다. 이제 되돌아 내려가려고 -X-Z 대각선(한 틱에 각각 0.0707m)으로 걷는다. 얇은 몸의 벽 여유는 약 0.095m이고 캐스트의 X 길이는 0.085m라 벽을 찾지 못한다. 원래 몸은 벽에 0.05m 들어가므로 매 틱 취소되어, 벽을 따라 내려가지 못하고 멈춰 있다. 벽과 나란히 -Z로만 걸으면 풀린다.",
+            "evidence": "MoveSystem.cs:73-77 clearShape로 TryFindTarget, :83-97 원래 몸으로 검사 후 return, :188-193 캐스트에 맞지 않으면 `target += remaining`, BodyShapeUtility.cs:27 (얇아져도 꼭대기 높이는 height로 고정되어 반지름이 크게 줄어듦)"
+          }
+        ]
+      }
+    ],
+    "failed": []
+  },
+  "workflowProgress": [
+    {
+      "type": "workflow_phase",
+      "index": 1,
+      "title": "Review"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 1,
+      "label": "diff-review:A1",
+      "phaseIndex": 1,
+      "phaseTitle": "Review",
+      "agentId": "a27f2c50477fabc56",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796229818525,
+      "queuedAt": 1796229818105,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "너는 Unity 6 3인칭 액션 RPG(QuietGrove) 코드의 리뷰어다. 저장소 루트는 현재 작업 디렉터리이고, 작업 트리는 커밋 7143c53과 같다.\n이번 리뷰는 커밋 4741320에서 7143c53까지 바뀐 코드만 본다.\n배경:\n- 게임 로직은 고정 시간 간격 틱으로 돈다. 틱 길이는 Project Settings > Time > Fixed Timestep이다.\n- 엔티티는 번호 하나이고, 데이터는 모두 컴포넌트에 있다. EntityStorage가 컴포넌트 종류마다 ComponentArray<T> 하나를 둔다. 배열에 없으면 그 엔티티는 그 컴포넌트를 갖지 않은 것이다. 종류마다 어떤 컴포넌트를 갖는지는 Entities/EntityKinds에 모여 있다.\n- System은 필요한 컴포넌트 배열만 …",
+      "promptFramed": true,
+      "lastProgressAt": 1796230009035,
+      "tokens": 156553,
+      "toolCalls": 10,
+      "durationMs": 190507,
+      "resultPreview": "{\"filesRead\":[\"Project/Assets/Scripts/Systems/Movement/MoveSystem.cs\",\"Project/Assets/Scripts/Utilities/TerrainQueryUtility.cs\",\"Project/Assets/Scripts/Core/World.Editor.cs\",\"Project/Assets/Scripts/Utilities/BodyShapeUtility.cs\",\"Project/Assets/Scripts/Editor/WalkableGroundGizmo.cs\",\"Project/Assets/Scripts/Core/World.cs\",\"Project/Assets/Scripts/Core/World.Spawn.cs\",\"Project/Assets/Scripts/Core/Wor…"
+    }
+  ],
+  "totalTokens": 156553,
+  "totalToolCalls": 10
+}
