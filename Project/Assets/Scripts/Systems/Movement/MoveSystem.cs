@@ -70,28 +70,25 @@ namespace QuietGrove.Systems
             }
 
             // 질의는 이미 겹친 벽을 찾지 못한다. 겹쳐 있으면 겹치지 않을 만큼 얇은 몸으로 움직여, 더 파고들지 않고 빠져나오게 한다
-            BodyShapeSettingComponent clearShape = bodyShape;
-            clearShape.radius = FindClearRadius(position.current, in bodyShape, in walkableGround, in terrainLayer);
+            float clearRadius = FindClearRadius(position.current, in bodyShape, in walkableGround, in terrainLayer);
 
             // 갈 수 있는 자리가 없으면 그 자리에 멈춘다. 실패가 아니라 막힌 것이라 로그를 찍지 않는다
-            if (!TryFindTarget(position.current, displacement, in clearShape, in walkableGround, in terrainLayer, out Vector3 target))
+            if (!TryFindTarget(position.current, displacement, clearRadius, in bodyShape, in walkableGround, in terrainLayer, out Vector3 target))
             {
                 return;
             }
 
             // 원래 몸으로 SKIN_WIDTH까지만 겹침을 받아들인다. 얇은 몸을 기준으로 받아들이면 틱마다 겹침이 쌓인다
-            BodyShapeSettingComponent limitShape = bodyShape;
             float limitRadius = bodyShape.radius - SKIN_WIDTH;
-            if (IsOverlapping(position.current, limitRadius, in limitShape, in walkableGround, in terrainLayer))
+            if (IsOverlapping(position.current, limitRadius, in bodyShape, in walkableGround, in terrainLayer))
             {
                 // 이미 더 깊이 겹쳐 있으면 지금보다 파고들지만 않게 한다
-                limitShape = clearShape;
-                limitRadius = clearShape.radius;
+                limitRadius = clearRadius;
             }
 
             // 비켜설 자리가 없어 장애물 안으로 들어가게 되면 멈춘다. 몸의 중심까지 겹쳐 있었다면 빠져나올 수 있게 둔다
-            if (IsOverlapping(target, limitRadius, in limitShape, in walkableGround, in terrainLayer)
-                && !IsOverlapping(position.current, limitRadius, in limitShape, in walkableGround, in terrainLayer))
+            if (IsOverlapping(target, limitRadius, in bodyShape, in walkableGround, in terrainLayer)
+                && !IsOverlapping(position.current, limitRadius, in bodyShape, in walkableGround, in terrainLayer))
             {
                 return;
             }
@@ -103,14 +100,15 @@ namespace QuietGrove.Systems
         private static bool TryFindTarget(
             Vector3 start,
             Vector3 displacement,
+            float radius,
             in BodyShapeSettingComponent bodyShape,
             in WalkableGroundSettingComponent walkableGround,
             in TerrainLayerSingletonComponent terrainLayer,
             out Vector3 target)
         {
-            Vector3 slideTarget = Slide(start, displacement, in bodyShape, in walkableGround, in terrainLayer);
+            Vector3 slideTarget = Slide(start, displacement, radius, in bodyShape, in walkableGround, in terrainLayer);
             target = slideTarget;
-            if (!TryMoveToGround(displacement, in bodyShape, in walkableGround, in terrainLayer, ref target))
+            if (!TryMoveToGround(displacement, radius, in bodyShape, in walkableGround, in terrainLayer, ref target))
             {
                 return false;
             }
@@ -129,8 +127,8 @@ namespace QuietGrove.Systems
                 return isForward;
             }
 
-            Vector3 parallelTarget = Slide(start, parallelDisplacement, in bodyShape, in walkableGround, in terrainLayer);
-            if (TryMoveToGround(parallelDisplacement, in bodyShape, in walkableGround, in terrainLayer, ref parallelTarget)
+            Vector3 parallelTarget = Slide(start, parallelDisplacement, radius, in bodyShape, in walkableGround, in terrainLayer);
+            if (TryMoveToGround(parallelDisplacement, radius, in bodyShape, in walkableGround, in terrainLayer, ref parallelTarget)
                 && Vector3.Dot(parallelTarget - start, displacement) >= 0f)
             {
                 target = parallelTarget;
@@ -141,7 +139,8 @@ namespace QuietGrove.Systems
             return isForward;
         }
 
-        // 장애물과 겹치지 않는 가장 큰 반지름. 몸의 중심까지 겹쳐 있으면 원래 반지름을 그대로 돌려준다
+        // 캡슐의 자리를 그대로 두었을 때 장애물과 겹치지 않는 가장 큰 반지름. 몸의 중심까지 겹쳐 있으면 원래 반지름을 그대로 돌려준다.
+        // 키를 그대로 두고 줄이면 기울어진 천장에 조금만 겹쳐도 몸이 크게 얇아져 옆벽을 찾지 못한다
         private static float FindClearRadius(
             Vector3 position,
             in BodyShapeSettingComponent bodyShape,
@@ -153,19 +152,18 @@ namespace QuietGrove.Systems
                 return bodyShape.radius;
             }
 
-            BodyShapeSettingComponent thinShape = bodyShape;
             float clearRadius = 0f;
             float overlappingRadius = bodyShape.radius;
             while (overlappingRadius - clearRadius > RADIUS_PRECISION)
             {
-                thinShape.radius = (clearRadius + overlappingRadius) * 0.5f;
-                if (IsOverlapping(position, thinShape.radius, in thinShape, in walkableGround, in terrainLayer))
+                float middleRadius = (clearRadius + overlappingRadius) * 0.5f;
+                if (IsOverlapping(position, middleRadius, in bodyShape, in walkableGround, in terrainLayer))
                 {
-                    overlappingRadius = thinShape.radius;
+                    overlappingRadius = middleRadius;
                 }
                 else
                 {
-                    clearRadius = thinShape.radius;
+                    clearRadius = middleRadius;
                 }
             }
 
@@ -176,6 +174,7 @@ namespace QuietGrove.Systems
         private static Vector3 Slide(
             Vector3 start,
             Vector3 displacement,
+            float radius,
             in BodyShapeSettingComponent bodyShape,
             in WalkableGroundSettingComponent walkableGround,
             in TerrainLayerSingletonComponent terrainLayer)
@@ -194,7 +193,7 @@ namespace QuietGrove.Systems
                 Vector3 direction = remaining / distance;
                 BodyShapeUtility.GetObstacleCapsule(target, in bodyShape, in walkableGround, out Vector3 bottom, out Vector3 top);
                 if (!Physics.CapsuleCast(
-                        bottom, top, bodyShape.radius, direction, out RaycastHit hit, distance + SKIN_WIDTH,
+                        bottom, top, radius, direction, out RaycastHit hit, distance + SKIN_WIDTH,
                         terrainLayer.layers, QueryTriggerInteraction.Ignore))
                 {
                     target += remaining;
@@ -217,6 +216,7 @@ namespace QuietGrove.Systems
         // 땅의 높이로 옮긴다. 발이 너무 가파른 면에 놓이거나 그 길에 기울어진 벽이 있으면 옆으로 비켜서고, 땅을 다시 찾는다
         private static bool TryMoveToGround(
             Vector3 displacement,
+            float radius,
             in BodyShapeSettingComponent bodyShape,
             in WalkableGroundSettingComponent walkableGround,
             in TerrainLayerSingletonComponent terrainLayer,
@@ -246,13 +246,13 @@ namespace QuietGrove.Systems
                     avoidance = GetSteepGroundAvoidance(ground.normal, heightChange);
                 }
                 else if (slideIndex == MAXIMUM_SLIDES
-                    || !TryFindWallAvoidance(target, heightChange, in bodyShape, in walkableGround, in terrainLayer, ref flatAvoidanceDistance, out avoidance))
+                    || !TryFindWallAvoidance(target, heightChange, radius, in bodyShape, in walkableGround, in terrainLayer, ref flatAvoidanceDistance, out avoidance))
                 {
                     target.y = ground.point.y;
                     return true;
                 }
 
-                target = Slide(target, avoidance, in bodyShape, in walkableGround, in terrainLayer);
+                target = Slide(target, avoidance, radius, in bodyShape, in walkableGround, in terrainLayer);
             }
         }
 
@@ -317,6 +317,7 @@ namespace QuietGrove.Systems
         private static bool TryFindWallAvoidance(
             Vector3 position,
             float heightChange,
+            float radius,
             in BodyShapeSettingComponent bodyShape,
             in WalkableGroundSettingComponent walkableGround,
             in TerrainLayerSingletonComponent terrainLayer,
@@ -332,7 +333,7 @@ namespace QuietGrove.Systems
 
             BodyShapeUtility.GetObstacleCapsule(position, in bodyShape, in walkableGround, out Vector3 bottom, out Vector3 top);
             if (!Physics.CapsuleCast(
-                    bottom, top, bodyShape.radius, Vector3.up * Mathf.Sign(heightChange), out RaycastHit hit, distance + SKIN_WIDTH,
+                    bottom, top, radius, Vector3.up * Mathf.Sign(heightChange), out RaycastHit hit, distance + SKIN_WIDTH,
                     terrainLayer.layers, QueryTriggerInteraction.Ignore))
             {
                 return false;
