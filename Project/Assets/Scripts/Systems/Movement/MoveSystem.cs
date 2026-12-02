@@ -253,7 +253,7 @@ namespace QuietGrove.Systems
             in WalkableGroundSettingComponent walkableGround,
             in TerrainLayerSingletonComponent terrainLayer)
         {
-            float distance = TerrainQueryUtility.GetGroundSearchDistance(in walkableGround);
+            float distance = TerrainQueryUtility.GetHorizontalGroundSearchDistance(in walkableGround);
             Vector3 downhill = new Vector3(ground.normal.x, 0f, ground.normal.z).normalized;
 
             // 턱 높이에서 오르막 쪽을 본다. 가파른 면이 또 있는데 그 앞에 디딤판이 없으면 턱보다 높다

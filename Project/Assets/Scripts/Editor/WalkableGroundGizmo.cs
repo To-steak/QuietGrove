@@ -47,7 +47,7 @@ namespace QuietGrove.Editor
             in WalkableGroundSettingComponent walkableGround,
             in TerrainLayerSingletonComponent terrainLayer)
         {
-            float distance = TerrainQueryUtility.GetGroundSearchDistance(in walkableGround);
+            float distance = TerrainQueryUtility.GetHorizontalGroundSearchDistance(in walkableGround);
             // 턱보다 높은 면 너머는 벽 속이라 그리지 않는다
             if (Physics.Raycast(
                     position + Vector3.up * walkableGround.stepHeight, direction, out RaycastHit wall, distance,

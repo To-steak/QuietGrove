@@ -16,7 +16,7 @@ namespace QuietGrove.Utilities
         /// </summary>
         /// <param name="walkableGround">걸을 수 있는 땅 설정. 읽기만 한다</param>
         /// <returns>수평 거리 (m)</returns>
-        public static float GetGroundSearchDistance(in WalkableGroundSettingComponent walkableGround)
+        public static float GetHorizontalGroundSearchDistance(in WalkableGroundSettingComponent walkableGround)
         {
             return walkableGround.stepHeight / Mathf.Tan(walkableGround.maximumSlopeDegrees * Mathf.Deg2Rad);
         }
