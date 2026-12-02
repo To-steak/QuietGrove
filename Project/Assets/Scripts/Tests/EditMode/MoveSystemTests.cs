@@ -3,6 +3,7 @@ using NUnit.Framework;
 using QuietGrove.Components;
 using QuietGrove.Entities;
 using QuietGrove.Systems;
+using QuietGrove.Utilities;
 using UnityEngine;
 
 namespace QuietGrove.Tests.EditMode
@@ -1450,6 +1451,173 @@ namespace QuietGrove.Tests.EditMode
         }
 
         /// <summary>
+        /// 땅 끝과 높은 벽 사이의 좁고 막힌 도랑으로 걸어가 멈춰도 걸어서 나올 수 있다.
+        /// </summary>
+        /// <param name="width">도랑의 폭 (m)</param>
+        [TestCase(0.5f)]
+        [TestCase(0.9f)]
+        public void WalksOutOfDitchBesideWall(float width)
+        {
+            UsePlayerBody();
+            CreateDitch(width, 5f);
+            PlaceAt(Vector3.right * 1.2f);
+            Tick(Vector3.right, 40);
+            Tick(Vector3.zero, 60);
+
+            Assert.That(FindWalkedDistance(), Is.GreaterThan(2f), $"벽 옆의 도랑에서 나오지 못했다. 멈춘 발 높이는 {Offset().y}m");
+        }
+
+        /// <summary>
+        /// 건너편이 높은, 좁고 막힌 도랑 위에서 멈춰도 걸어서 나올 수 있다.
+        /// </summary>
+        /// <param name="oppositeHeight">건너편 땅의 높이 (m). 턱 높이는 0.45m다</param>
+        /// <param name="overDistance">땅 끝을 넘은 거리 (m)</param>
+        [Test]
+        public void WalksOutOfDitchBelowHigherGround([Values(0.3f, 0.52f)] float oppositeHeight, [Values(0.1f, 0.28f, 0.45f)] float overDistance)
+        {
+            UsePlayerBody();
+            CreateDitch(0.9f, oppositeHeight);
+            PlaceAt(Vector3.right * (2f + overDistance));
+            Tick(Vector3.zero, 60);
+
+            Assert.That(FindWalkedDistance(), Is.GreaterThan(2f), $"건너편이 높은 도랑에서 나오지 못했다. 멈춘 발 높이는 {Offset().y}m");
+        }
+
+        /// <summary>
+        /// 벽에서 끝나는 좁은 틈 위에, 벽에 붙어 멈춰도 걸어서 나올 수 있다.
+        /// </summary>
+        /// <param name="wallDistance">몸의 중심과 벽 사이의 거리 (m)</param>
+        [TestCase(0.62f)]
+        [TestCase(0.75f)]
+        public void WalksOutOfPitEndingAtWall(float wallDistance)
+        {
+            UsePlayerBody();
+            CreatePitEndingAtWall();
+            PlaceAt(new Vector3(2.5f, 0f, 1f - wallDistance));
+            Tick(Vector3.zero, 60);
+
+            Assert.That(FindWalkedDistance(), Is.GreaterThan(2f), $"벽에서 끝나는 틈에서 나오지 못했다. 멈춘 발 높이는 {Offset().y}m");
+        }
+
+        /// <summary>
+        /// 낭떠러지로 열린 좁은 틈에서 멈추면, 윗면 높이에 서거나 아래 땅까지 떨어진다.
+        /// </summary>
+        /// <param name="insideDistance">열린 끝에서 안쪽으로 들어온 거리 (m)</param>
+        [TestCase(0.1f)]
+        [TestCase(0.4f)]
+        [TestCase(0.6f)]
+        [TestCase(1f)]
+        public void DoesNotHangNearOpenEndOfPit(float insideDistance)
+        {
+            UsePlayerBody();
+            CreateBox(new Vector3(-8f, -5f, -10f), new Vector3(20f, 10f, 20f), Quaternion.identity);
+            CreateBox(new Vector3(13f, -5f, -10f), new Vector3(20f, 10f, 20f), Quaternion.identity);
+            CreateBox(new Vector3(0f, -3.5f, 0f), new Vector3(60f, 1f, 60f), Quaternion.identity);
+            PlaceAt(new Vector3(2.5f, 0f, -insideDistance));
+
+            Tick(Vector3.zero, 200);
+
+            Assert.That(Offset().y, Is.EqualTo(0f).Within(TOLERANCE).Or.EqualTo(-3f).Within(TOLERANCE), "열린 틈의 모서리에 걸린 채 멈췄다");
+        }
+
+        /// <summary>
+        /// 옆면이 가파르게 기운 V자 틈의 어느 자리에서 멈춰도 걸어서 나올 수 있다.
+        /// </summary>
+        /// <param name="overDistance">틈의 한쪽 끝을 넘은 거리 (m)</param>
+        [TestCase(0.05f)]
+        [TestCase(0.1f)]
+        [TestCase(0.2f)]
+        [TestCase(0.3f)]
+        public void WalksOutOfSteepSidedPit(float overDistance)
+        {
+            UsePlayerBody();
+            CreateSteepSidedPit();
+            PlaceAt(Vector3.right * (2f + overDistance));
+            Tick(Vector3.zero, 60);
+
+            Assert.That(FindWalkedDistance(), Is.GreaterThan(2f), $"V자 틈에서 나오지 못했다. 멈춘 발 높이는 {Offset().y}m");
+        }
+
+        /// <summary>
+        /// 비탈을 따라 난 깊은 좁은 틈을 오르막으로 비스듬히 건널 수 있다.
+        /// </summary>
+        /// <param name="slopeDegrees">비탈의 기울기 (도)</param>
+        [TestCase(0f)]
+        [TestCase(20f)]
+        public void CrossesPitAlongSlopeUphill(float slopeDegrees)
+        {
+            UsePlayerBody();
+            Quaternion rotation = Quaternion.Euler(-slopeDegrees, 0f, 0f);
+            CreatePit(0.8f, 3f, 3f, rotation);
+            PlaceAt(rotation * new Vector3(1.9f, 0f, -1f));
+
+            Tick(Quaternion.Euler(0f, 30f, 0f) * Vector3.forward, 70);
+
+            Assert.That(Offset().x, Is.GreaterThan(3.5f), $"비탈을 따라 난 틈을 건너지 못했다. 발 위치는 {Offset()}");
+        }
+
+        /// <summary>
+        /// 턱 높이와 비슷한 깊이의 좁은 구덩이에서 멈춰도 걸어서 나올 수 있다.
+        /// </summary>
+        /// <param name="depth">구덩이의 깊이 (m). 턱 높이는 0.45m다</param>
+        [TestCase(0.44f)]
+        [TestCase(0.46f)]
+        [TestCase(0.48f)]
+        public void WalksOutOfPitAsDeepAsStep(float depth)
+        {
+            UsePlayerBody();
+            CreatePit(0.9f, 2f, depth, Quaternion.identity);
+            PlaceAt(Vector3.right * 2.45f);
+            Tick(Vector3.zero, 60);
+
+            Assert.That(FindWalkedDistance(), Is.GreaterThan(2f), $"깊이 {depth}m의 구덩이에서 나오지 못했다. 멈춘 발 높이는 {Offset().y}m");
+        }
+
+        /// <summary>
+        /// 빠르게 떨어져 좁은 틈에 설 때, 옆에 있는 높은 상자와 겹치지 않는다.
+        /// </summary>
+        [Test]
+        public void DoesNotOverlapObstacleWhenLandingOnNarrowPit()
+        {
+            UsePlayerBody();
+            CreateClosedPit(0.4f);
+            CreateBox(new Vector3(3f, 0.45f, 0f), new Vector3(1f, 0.9f, 4f), Quaternion.identity);
+
+            int overlapCount = 0;
+            for (int heightIndex = 0; heightIndex < 12; heightIndex++)
+            {
+                PlaceAt(new Vector3(2.2f, 40f + heightIndex * 0.05f, 0f));
+                Tick(Vector3.zero, 200);
+                if (ObstacleQueryUtility.IsOverlapping(
+                        _storage.positions.values[0].current, 0.55f,
+                        in _storage.bodyShapeSettings.values[0], in _storage.walkableGroundSettings.values[0], in _terrainLayer))
+                {
+                    overlapCount++;
+                }
+            }
+
+            Assert.That(overlapCount, Is.EqualTo(0), "12번 가운데 틈 옆의 상자와 겹친 채 선 횟수");
+        }
+
+        /// <summary>
+        /// 턱 높이가 0에 가까워도 좁고 막힌 틈 위에서 멈춘 뒤 걸어서 나올 수 있다.
+        /// </summary>
+        /// <param name="stepHeight">턱 높이 (m)</param>
+        [TestCase(0f)]
+        [TestCase(0.01f)]
+        [TestCase(0.45f)]
+        public void WalksOutOfPitWithLowStepHeight(float stepHeight)
+        {
+            UsePlayerBody();
+            _storage.walkableGroundSettings.values[0].stepHeight = stepHeight;
+            CreateClosedPit(0.4f);
+            PlaceAt(Vector3.right * 2.2f);
+            Tick(Vector3.zero, 60);
+
+            Assert.That(FindWalkedDistance(), Is.GreaterThan(2f), $"턱 높이 {stepHeight}m로 틈에서 나오지 못했다. 멈춘 발 높이는 {Offset().y}m");
+        }
+
+        /// <summary>
         /// 가파른 비탈의 맨 위쪽 면에 발이 닿은 채 놓여도 아래 땅까지 미끄러져 내려온다.
         /// </summary>
         /// <param name="slopeDegrees">비탈의 기울기 (도)</param>
@@ -1609,6 +1777,64 @@ namespace QuietGrove.Tests.EditMode
                 Quaternion rotation = Quaternion.Euler(0f, sideIndex * cornerDegrees * 0.5f, 0f);
                 CreateBox(rotation * new Vector3(0f, -5f, -sideIndex * 5f), new Vector3(40f, 10f, 10f), rotation);
             }
+        }
+
+        // 지금 자리에서 여덟 방향으로 걸어 보고 가장 멀리 간 수평 거리를 구한다. 끝나면 처음 자리로 돌아온다
+        private float FindWalkedDistance()
+        {
+            Vector3 startOffset = Offset();
+            float walkedDistance = 0f;
+            for (float angleDegrees = 0f; angleDegrees < 360f; angleDegrees += 45f)
+            {
+                PlaceAt(startOffset);
+                Tick(Quaternion.Euler(0f, angleDegrees, 0f) * Vector3.right, 60);
+                Vector3 movement = Offset() - startOffset;
+                walkedDistance = Mathf.Max(walkedDistance, new Vector2(movement.x, movement.z).magnitude);
+            }
+
+            PlaceAt(startOffset);
+            return walkedDistance;
+        }
+
+        // x가 2인 곳에서 시작하는 깊이 3m의 도랑. 건너편은 도랑 바닥까지 하나로 이어진 상자다. z 방향의 양 끝은 1m 떨어진 곳에서 막힌다
+        private void CreateDitch(float width, float oppositeHeight)
+        {
+            CreateBox(new Vector3(-8f, -5f, 0f), new Vector3(20f, 10f, 40f), Quaternion.identity);
+            CreateBox(
+                new Vector3(12f + width, (oppositeHeight - 10f) * 0.5f, 0f), new Vector3(20f, oppositeHeight + 10f, 40f), Quaternion.identity);
+            CreateBox(new Vector3(2f + width * 0.5f, -5f, 11f), new Vector3(width, 10f, 20f), Quaternion.identity);
+            CreateBox(new Vector3(2f + width * 0.5f, -5f, -11f), new Vector3(width, 10f, 20f), Quaternion.identity);
+            CreateBox(new Vector3(2f + width * 0.5f, -3.5f, 0f), new Vector3(width, 1f, 2f), Quaternion.identity);
+        }
+
+        // x가 2인 곳에서 시작하는 폭 1m, 깊이 3m의 틈. z가 1인 곳에서 틈 바닥까지 하나로 이어진 벽에 막히고, -1인 곳에서도 막힌다
+        private void CreatePitEndingAtWall()
+        {
+            CreateBox(new Vector3(-8f, -5f, -9f), new Vector3(20f, 10f, 20f), Quaternion.identity);
+            CreateBox(new Vector3(13f, -5f, -9f), new Vector3(20f, 10f, 20f), Quaternion.identity);
+            CreateBox(new Vector3(2.5f, -5f, -11f), new Vector3(1f, 10f, 20f), Quaternion.identity);
+            CreateBox(new Vector3(2.5f, -3.5f, 0f), new Vector3(1f, 1f, 2f), Quaternion.identity);
+            CreateBox(new Vector3(2.5f, -2.5f, 6f), new Vector3(60f, 15f, 10f), Quaternion.identity);
+        }
+
+        // x가 2인 곳에서 시작하는 틈을 원점에서 돌려 만든다. z 방향의 양 끝은 endDistance에서 막힌다
+        private void CreatePit(float width, float endDistance, float depth, Quaternion rotation)
+        {
+            CreateBox(rotation * new Vector3(-8f, -5f, 0f), new Vector3(20f, 10f, 40f), rotation);
+            CreateBox(rotation * new Vector3(12f + width, -5f, 0f), new Vector3(20f, 10f, 40f), rotation);
+            CreateBox(rotation * new Vector3(2f + width * 0.5f, -5f, endDistance + 10f), new Vector3(width, 10f, 20f), rotation);
+            CreateBox(rotation * new Vector3(2f + width * 0.5f, -5f, -endDistance - 10f), new Vector3(width, 10f, 20f), rotation);
+            CreateBox(rotation * new Vector3(2f + width * 0.5f, -depth - 0.5f, 0f), new Vector3(width, 1f, endDistance * 2f), rotation);
+        }
+
+        // x가 2인 곳에서 시작하는, 윗폭 0.6m에 옆면이 70도인 V자 틈. z 방향의 양 끝은 1m 떨어진 곳에서 막힌다
+        private void CreateSteepSidedPit()
+        {
+            CreatePit(0.6f, 1f, 3f, Quaternion.identity);
+            Quaternion rotation = Quaternion.Euler(0f, 0f, -70f);
+            CreateBox(new Vector3(2f, 0f, 0f) + rotation * new Vector3(0.5f, -0.5f, 0f), new Vector3(1f, 1f, 2f), rotation);
+            Quaternion oppositeRotation = Quaternion.Euler(0f, 0f, 70f);
+            CreateBox(new Vector3(2.6f, 0f, 0f) + oppositeRotation * new Vector3(-0.5f, -0.5f, 0f), new Vector3(1f, 1f, 2f), oppositeRotation);
         }
 
         // 떨어지던 속도를 지우고 위치를 옮긴다
