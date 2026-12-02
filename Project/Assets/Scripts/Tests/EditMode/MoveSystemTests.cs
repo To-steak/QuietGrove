@@ -217,6 +217,38 @@ namespace QuietGrove.Tests.EditMode
         }
 
         /// <summary>
+        /// 몸이 커도 내리막에서 비탈 벽을 따라 내려간다.
+        /// </summary>
+        [Test]
+        public void SlidesAlongSlopedWallOnDownhillWithLargeBody()
+        {
+            UseLargeBody();
+            Quaternion rotation = Quaternion.Euler(20f, 0f, 0f);
+            CreateBox(rotation * new Vector3(0f, -0.5f, 0f), new Vector3(40f, 1f, 40f), rotation);
+            CreateSlopedWall();
+
+            Tick(new Vector3(1f, 0f, 1f).normalized, 100);
+
+            Assert.That(Offset().z, Is.GreaterThan(3f), "몸 반지름 0.6으로 비탈 벽에 붙은 뒤 벽을 따라 내려가지 못하고 멈췄다");
+        }
+
+        /// <summary>
+        /// 오르막에서 위로 갈수록 튀어나온 벽에 비스듬히 닿아도 벽을 따라 올라간다.
+        /// </summary>
+        [Test]
+        public void SlidesAlongOverhangingWallOnUphill()
+        {
+            Quaternion floorRotation = Quaternion.Euler(-20f, 0f, 0f);
+            Quaternion wallRotation = Quaternion.Euler(0f, 0f, 120f);
+            CreateBox(floorRotation * new Vector3(0f, -0.5f, 0f), new Vector3(40f, 1f, 40f), floorRotation);
+            CreateBox(new Vector3(2f, 0f, 0f) + wallRotation * new Vector3(0f, -0.5f, 0f), new Vector3(30f, 1f, 40f), wallRotation);
+
+            Tick(new Vector3(1f, 0f, 1f).normalized, 100);
+
+            Assert.That(Offset().z, Is.GreaterThan(3f), "튀어나온 벽에 붙은 뒤 벽을 따라 올라가지 못하고 멈췄다");
+        }
+
+        /// <summary>
         /// 평지에서 같은 비탈 벽에 비스듬히 닿으면 벽을 따라 미끄러진다.
         /// </summary>
         [Test]

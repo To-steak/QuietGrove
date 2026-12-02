@@ -69,16 +69,13 @@ namespace QuietGrove.Systems
 
             Vector3 target = Slide(position.current, displacement, in bodyShape, in walkableGround, in terrainLayer);
 
-            // 땅을 찾지 못하거나 너무 가파르면 그 자리에 멈춘다. 실패가 아니라 막힌 것이라 로그를 찍지 않는다
-            if (!TerrainQueryUtility.TryFindGround(target, walkableGround.stepHeight, walkableGround.stepHeight, in terrainLayer, out RaycastHit ground)
-                || Vector3.Angle(ground.normal, Vector3.up) > walkableGround.maximumSlopeDegrees)
+            // 다닐 수 있는 땅이 없으면 그 자리에 멈춘다. 실패가 아니라 막힌 것이라 로그를 찍지 않는다
+            if (!TryMoveToGround(displacement, in bodyShape, in walkableGround, in terrainLayer, ref target))
             {
                 return;
             }
 
-            target.y = ground.point.y;
-
-            // 높이를 맞추다 장애물 안으로 들어가게 되면 멈춘다. 이미 겹쳐 있었다면 빠져나올 수 있게 둔다
+            // 비켜설 자리가 없어 장애물 안으로 들어가게 되면 멈춘다. 이미 겹쳐 있었다면 빠져나올 수 있게 둔다
             if (IsOverlapping(target, in bodyShape, in walkableGround, in terrainLayer)
                 && !IsOverlapping(position.current, in bodyShape, in walkableGround, in terrainLayer))
             {
@@ -126,6 +123,92 @@ namespace QuietGrove.Systems
             }
 
             return target;
+        }
+
+        // 땅의 높이로 옮긴다. 발이 너무 가파른 면에 놓이거나 그 길에 기울어진 벽이 있으면 옆으로 비켜서고, 땅을 다시 찾는다
+        private static bool TryMoveToGround(
+            Vector3 displacement,
+            in BodyShapeSettingComponent bodyShape,
+            in WalkableGroundSettingComponent walkableGround,
+            in TerrainLayerSingletonComponent terrainLayer,
+            ref Vector3 target)
+        {
+            for (int slideIndex = 0; ; slideIndex++)
+            {
+                if (!TerrainQueryUtility.TryFindGround(target, walkableGround.stepHeight, walkableGround.stepHeight, in terrainLayer, out RaycastHit ground))
+                {
+                    return false;
+                }
+
+                float heightChange = ground.point.y - target.y;
+                Vector3 avoidance;
+                if (Vector3.Angle(ground.normal, Vector3.up) > walkableGround.maximumSlopeDegrees)
+                {
+                    // 움직이는 쪽으로 내려가는 면이면 낭떠러지다. 비켜서면 떨어지므로 멈춘다
+                    if (slideIndex == MAXIMUM_SLIDES
+                        || Vector3.Dot(displacement, ground.normal) > MINIMUM_DISTANCE)
+                    {
+                        return false;
+                    }
+
+                    avoidance = GetSteepGroundAvoidance(ground.normal, heightChange);
+                }
+                else if (slideIndex == MAXIMUM_SLIDES
+                    || !TryFindWallAvoidance(target, heightChange, in bodyShape, in walkableGround, in terrainLayer, out avoidance))
+                {
+                    target.y = ground.point.y;
+                    return true;
+                }
+
+                target = Slide(target, avoidance, in bodyShape, in walkableGround, in terrainLayer);
+            }
+        }
+
+        // 가파른 면이 지금 발 높이보다 낮아지는 곳까지 물러나는 수평 이동
+        private static Vector3 GetSteepGroundAvoidance(Vector3 groundNormal, float heightChange)
+        {
+            Vector3 horizontalNormal = new Vector3(groundNormal.x, 0f, groundNormal.z);
+            float horizontalLength = horizontalNormal.magnitude;
+            float distance = Mathf.Max(0f, heightChange) * groundNormal.y / horizontalLength + SKIN_WIDTH;
+            return horizontalNormal / horizontalLength * distance;
+        }
+
+        // 높이를 바꾸다 벽에 닿으면, 바꾼 뒤에도 벽과 SKIN_WIDTH만큼 떨어지는 수평 이동을 찾는다
+        private static bool TryFindWallAvoidance(
+            Vector3 position,
+            float heightChange,
+            in BodyShapeSettingComponent bodyShape,
+            in WalkableGroundSettingComponent walkableGround,
+            in TerrainLayerSingletonComponent terrainLayer,
+            out Vector3 avoidance)
+        {
+            avoidance = Vector3.zero;
+            float distance = Mathf.Abs(heightChange);
+            if (distance < MINIMUM_DISTANCE)
+            {
+                return false;
+            }
+
+            GetCapsule(position, in bodyShape, in walkableGround, out Vector3 bottom, out Vector3 top);
+            if (!Physics.CapsuleCast(
+                    bottom, top, bodyShape.radius, Vector3.up * Mathf.Sign(heightChange), out RaycastHit hit, distance + SKIN_WIDTH,
+                    terrainLayer.layers, QueryTriggerInteraction.Ignore))
+            {
+                return false;
+            }
+
+            // 바닥이나 천장처럼 누운 면은 벽이 아니다. 비켜서려면 한 번에 너무 멀리 움직여야 한다
+            Vector3 horizontalNormal = new Vector3(hit.normal.x, 0f, hit.normal.z);
+            float horizontalLength = horizontalNormal.magnitude;
+            if (horizontalLength <= Mathf.Sin(walkableGround.maximumSlopeDegrees * Mathf.Deg2Rad))
+            {
+                return false;
+            }
+
+            // 높이를 다 바꾼 뒤 벽까지 남는 거리. 벽 안으로 들어가면 음수다
+            float gap = (hit.distance - distance) * Mathf.Abs(hit.normal.y);
+            avoidance = horizontalNormal / horizontalLength * ((SKIN_WIDTH - gap) / horizontalLength);
+            return true;
         }
 
         private static bool IsOverlapping(
