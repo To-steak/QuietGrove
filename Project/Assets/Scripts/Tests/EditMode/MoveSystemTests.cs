@@ -1097,6 +1097,85 @@ namespace QuietGrove.Tests.EditMode
             Assert.That(stoppedCount, Is.EqualTo(0), "20번 가운데 계단을 끝까지 내려가지 못한 횟수");
         }
 
+        /// <summary>
+        /// 내리막에서 비탈 벽에 붙은 뒤 벽에서 조금씩 멀어지는 쪽으로 걸어도 멈추지 않는다.
+        /// </summary>
+        /// <param name="awayDegrees">벽과 나란한 방향에서 벽 반대쪽으로 튼 각도 (도)</param>
+        [TestCase(0f)]
+        [TestCase(5f)]
+        public void WalksDownhillAwayFromSlopedWall(float awayDegrees)
+        {
+            UsePlayerBody();
+            Quaternion rotation = Quaternion.Euler(20f, 0f, 0f);
+            CreateBox(rotation * new Vector3(0f, -0.5f, 0f), new Vector3(40f, 1f, 60f), rotation);
+            CreateSlopedWall();
+            Tick(new Vector3(1f, 0f, 1f).normalized, 40);
+            float wallOffset = Offset().z;
+
+            Tick(Quaternion.Euler(0f, -awayDegrees, 0f) * Vector3.forward, 100);
+
+            Assert.That(Offset().z - wallOffset, Is.GreaterThan(6f), "20도 내리막에서 비탈 벽에서 조금씩 멀어지며 걷다 멈췄다");
+        }
+
+        /// <summary>
+        /// 단 옆의 내리막에서 단에서 조금씩 멀어지는 쪽으로 걸어도 멈추지 않는다.
+        /// </summary>
+        /// <param name="awayDegrees">단과 나란한 방향에서 단 반대쪽으로 튼 각도 (도)</param>
+        [TestCase(0f)]
+        [TestCase(1f)]
+        [TestCase(3f)]
+        public void WalksDownhillAwayFromLedge(float awayDegrees)
+        {
+            UsePlayerBody();
+            CreateDownhillBesideLedge();
+            _storage.positions.values[0].current = ORIGIN + Vector3.left * 0.05f;
+
+            Tick(Quaternion.Euler(0f, -awayDegrees, 0f) * Vector3.forward, 100);
+
+            Assert.That(Offset().z, Is.GreaterThan(8f), "단 옆의 10도 내리막에서 단에서 조금씩 멀어지며 걷다 멈췄다");
+        }
+
+        /// <summary>
+        /// 옆면이 60도로 기운 가파른 계단을 내려가다 멈춰도 갇히지 않는다.
+        /// </summary>
+        /// <param name="rise">단 높이 (m)</param>
+        /// <param name="tread">디딤 (m)</param>
+        [TestCase(0.2f, 0.4f)]
+        [TestCase(0.4f, 0.25f)]
+        [TestCase(0.44f, 0.3f)]
+        public void CanLeaveSteepSlantedStairsFromAnyPosition(float rise, float tread)
+        {
+            UsePlayerBody();
+            CreateDescendingStairs(rise, tread, true);
+
+            int trappedCount = 0;
+            foreach (Vector3 descendDirection in new[] { Vector3.right, new Vector3(1f, 0f, 1f).normalized })
+            {
+                for (int startIndex = 0; startIndex < 10; startIndex++)
+                {
+                    _storage.positions.values[0].current = ORIGIN + Vector3.right * (1.5f + startIndex * 0.01f);
+                    Tick(descendDirection, 40);
+                    Vector3 stairPosition = _storage.positions.values[0].current;
+
+                    // 열두 방향 가운데 가장 멀리 간 거리
+                    float farthestDistance = 0f;
+                    for (int directionIndex = 0; directionIndex < 12; directionIndex++)
+                    {
+                        _storage.positions.values[0].current = stairPosition;
+                        Tick(Quaternion.Euler(0f, directionIndex * 30f, 0f) * Vector3.right, 20);
+                        farthestDistance = Mathf.Max(farthestDistance, Vector3.Distance(_storage.positions.values[0].current, stairPosition));
+                    }
+
+                    if (farthestDistance < 0.5f)
+                    {
+                        trappedCount++;
+                    }
+                }
+            }
+
+            Assert.That(trappedCount, Is.EqualTo(0), "옆면이 기운 계단을 20번 내려가는 동안 어느 방향으로도 움직이지 못하게 갇힌 횟수");
+        }
+
         private void Tick(Vector3 direction, int tickCount)
         {
             Physics.SyncTransforms();
