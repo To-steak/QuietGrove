@@ -247,10 +247,16 @@ namespace QuietGrove.Systems
                 }
                 else if (!TryFindWallAvoidance(
                         target, heightChange, target - start, displacement.magnitude, radius, in bodyShape, in walkableGround, in terrainLayer,
-                        out avoidance, out float clearHeightChange)
-                    || slideIndex == MAXIMUM_SLIDES)
+                        out avoidance, out float clearHeightChange))
                 {
                     target.y += clearHeightChange;
+                    return true;
+                }
+                else if (slideIndex == MAXIMUM_SLIDES)
+                {
+                    // 끝까지 비켜서지 못했으면 땅까지 옮겨, 장애물과 겹치면 Move의 겹침 검사에서 멈추게 한다.
+                    // 닿기 전까지만 내려가면 좁은 홈의 양쪽 모서리에 얹혀 좌우로 떤다
+                    target.y += heightChange;
                     return true;
                 }
                 else if (heightChange < 0f && !hasClearTarget)

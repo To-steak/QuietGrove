@@ -972,6 +972,60 @@ namespace QuietGrove.Tests.EditMode
         }
 
         /// <summary>
+        /// 몸보다 좁은 홈으로 어디서 들어가도 좌우로 떨지 않고, 들어간 쪽으로 되돌아 나올 수 있다.
+        /// </summary>
+        /// <param name="width">홈의 폭 (m)</param>
+        /// <param name="isSloped">바닥이 10도 내리막이면 true, 단 높이 0.15m 계단이면 false</param>
+        [TestCase(0.6f, true)]
+        [TestCase(0.8f, true)]
+        [TestCase(0.6f, false)]
+        [TestCase(0.8f, false)]
+        public void DoesNotShakeOrGetTrappedInNarrowGroove(float width, bool isSloped)
+        {
+            UsePlayerBody();
+            if (isSloped)
+            {
+                Quaternion rotation = Quaternion.Euler(0f, 0f, -10f);
+                CreateBox(new Vector3(-4f, -0.5f, 0f), new Vector3(12f, 1f, 20f), Quaternion.identity);
+                CreateBox(new Vector3(2f, 0f, 0f) + rotation * new Vector3(10f, -0.5f, 0f), new Vector3(20f, 1f, 20f), rotation);
+            }
+            else
+            {
+                CreateDescendingStairs(0.15f, 0.4f, false);
+            }
+
+            CreateBox(new Vector3(10f, -2.5f, width * 0.5f + 5f), new Vector3(20f, 5f, 10f), Quaternion.identity);
+            CreateBox(new Vector3(10f, -2.5f, -width * 0.5f - 5f), new Vector3(20f, 5f, 10f), Quaternion.identity);
+
+            for (int startIndex = 0; startIndex < 8; startIndex++)
+            {
+                _storage.positions.values[0].current = ORIGIN + Vector3.forward * (startIndex * 0.03f);
+
+                // 옆으로 움직인 방향이 앞 틱과 반대로 바뀐 횟수
+                int reversalCount = 0;
+                float previousMovement = 0f;
+                for (int tickIndex = 0; tickIndex < 80; tickIndex++)
+                {
+                    float previousOffset = Offset().z;
+                    Tick(Vector3.right, 1);
+                    float movement = Offset().z - previousOffset;
+                    if (Mathf.Abs(movement) > 0.005f && movement * previousMovement < 0f)
+                    {
+                        reversalCount++;
+                    }
+
+                    previousMovement = movement;
+                }
+
+                float stopOffset = Offset().x;
+                Tick(Vector3.left, 20);
+
+                Assert.That(reversalCount, Is.LessThanOrEqualTo(2), $"중심에서 {startIndex * 0.03f}m 벗어나 홈을 걷는 동안 좌우로 떤다");
+                Assert.That(stopOffset - Offset().x, Is.GreaterThan(1f), $"중심에서 {startIndex * 0.03f}m 벗어나 홈에 들어간 뒤 되돌아 나오지 못한다");
+            }
+        }
+
+        /// <summary>
         /// 가파른 계단을 비스듬히 내려가도 한 틱에 설정 속도보다 멀리 나아가지 않는다.
         /// </summary>
         /// <param name="angleDegrees">계단을 똑바로 내려가는 방향에서 옆으로 튼 각도 (도)</param>
