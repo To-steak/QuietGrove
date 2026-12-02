@@ -1,0 +1,29 @@
+using QuietGrove.Components;
+
+namespace QuietGrove.Entities
+{
+    /// <summary>
+    /// 엔티티를 만들 때 넣을 컴포넌트 묶음. null인 컴포넌트는 갖지 않는다.
+    /// </summary>
+    public struct EntityTemplate
+    {
+        // 위치. null이면 없음
+        public PositionComponent? position;
+        // 속도. null이면 없음
+        public VelocityComponent? velocity;
+        // 바라보는 방향. null이면 없음
+        public FacingComponent? facing;
+        // 이동 속도 설정. null이면 없음
+        public MoveSpeedSettingComponent? moveSpeedSetting;
+        // 회전 속도 설정. null이면 없음
+        public TurnSpeedSettingComponent? turnSpeedSetting;
+        // 몸 모양 설정. null이면 없음
+        public BodyShapeSettingComponent? bodyShapeSetting;
+        // 걸을 수 있는 땅 설정. null이면 없음
+        public WalkableGroundSettingComponent? walkableGroundSetting;
+        // 입력 받기. null이면 없음
+        public InputReceiverComponent? inputReceiver;
+        // 모델 설정. null이면 없음
+        public ModelSettingComponent? modelSetting;
+    }
+}

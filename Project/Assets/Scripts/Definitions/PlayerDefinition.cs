@@ -1,0 +1,25 @@
+using QuietGrove.Components;
+using UnityEngine;
+using UnityEngine.Serialization;
+
+namespace QuietGrove.Definitions
+{
+    /// <summary>
+    /// 입력으로 움직이는 캐릭터의 수치와 모델.
+    /// </summary>
+    [CreateAssetMenu(fileName = "PlayerDefinition", menuName = "QuietGrove/Player Definition")]
+    public class PlayerDefinition : ScriptableObject
+    {
+        // 화면에 보여 줄 프리팹. 루트에 ModelView가 있어야 한다
+        public GameObject modelPrefab;
+        // 이동 속도
+        public MoveSpeedSettingComponent moveSpeed = new MoveSpeedSettingComponent { metersPerSecond = 5f };
+        // 회전 속도
+        public TurnSpeedSettingComponent turnSpeed = new TurnSpeedSettingComponent { degreesPerSecond = 720f };
+        // 몸 모양
+        public BodyShapeSettingComponent bodyShape = new BodyShapeSettingComponent { radius = 0.3f, height = 1.5f };
+        [FormerlySerializedAs("groundFollow")]
+        // 걸을 수 있는 땅
+        public WalkableGroundSettingComponent walkableGround = new WalkableGroundSettingComponent { stepHeight = 0.3f, maximumSlopeDegrees = 45f };
+    }
+}

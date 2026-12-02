@@ -1,0 +1,79 @@
+using QuietGrove.Authoring;
+using QuietGrove.Components;
+using QuietGrove.Definitions;
+using QuietGrove.Entities;
+using QuietGrove.Presentation.Views;
+using QuietGrove.Utilities;
+using UnityEngine;
+
+namespace QuietGrove.Core
+{
+    public partial class World
+    {
+        // 씬에 놓은 위치에서 땅을 찾는 거리 (m)
+        private const float SPAWN_GROUND_UP_DISTANCE = 1f;
+        private const float SPAWN_GROUND_DOWN_DISTANCE = 10f;
+
+        private void CreatePlayers()
+        {
+            foreach (PlayerAuthoring authoring in FindObjectsByType<PlayerAuthoring>(FindObjectsSortMode.None))
+            {
+                CreatePlayer(authoring);
+            }
+        }
+
+        private void CreatePlayer(PlayerAuthoring authoring)
+        {
+            PlayerDefinition definition = authoring.definition;
+            if (definition == null)
+            {
+                Debug.LogError("PlayerAuthoring의 Definition이 비어 있어 엔티티를 만들지 않는다", authoring);
+                return;
+            }
+
+            if (!TryAddModelPrefab(definition.modelPrefab, out int prefabIndex))
+            {
+                Debug.LogError("PlayerDefinition의 Model Prefab이 비어 있거나, 루트에 ModelView가 없거나, ModelView의 Animator가 비어 있어 엔티티를 만들지 않는다", definition);
+                return;
+            }
+
+            Vector3 position = authoring.transform.position;
+            if (TerrainQueryUtility.TryFindGround(
+                    position, SPAWN_GROUND_UP_DISTANCE, SPAWN_GROUND_DOWN_DISTANCE, in _terrainLayer, out RaycastHit ground))
+            {
+                position = ground.point;
+            }
+            else
+            {
+                Debug.LogWarning("PlayerAuthoring 아래에 땅이 없다. Terrain Layer와 땅의 콜라이더를 확인한다", authoring);
+            }
+
+            _storage.CreateEntity(EntityKinds.CreatePlayerTemplate(
+                position,
+                authoring.transform.eulerAngles.y,
+                in definition.moveSpeed,
+                in definition.turnSpeed,
+                in definition.bodyShape,
+                in definition.walkableGround,
+                new ModelSettingComponent { prefabIndex = prefabIndex }));
+        }
+
+        private bool TryAddModelPrefab(GameObject modelPrefab, out int prefabIndex)
+        {
+            prefabIndex = -1;
+            if (modelPrefab == null || !modelPrefab.TryGetComponent(out ModelView modelView) || modelView.animator == null)
+            {
+                return false;
+            }
+
+            prefabIndex = _viewContext.modelPrefabs.IndexOf(modelView);
+            if (prefabIndex < 0)
+            {
+                prefabIndex = _viewContext.modelPrefabs.Count;
+                _viewContext.modelPrefabs.Add(modelView);
+            }
+
+            return true;
+        }
+    }
+}
