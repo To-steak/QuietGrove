@@ -594,6 +594,45 @@ namespace QuietGrove.Tests.EditMode
         }
 
         /// <summary>
+        /// 발이 옆면의 어디에 놓여도 옆면이 기운 계단을 끝까지 내려간다.
+        /// </summary>
+        /// <param name="startOffset">시작 위치를 X로 옮긴 거리 (m). 발이 옆면에 놓이는 자리가 달라진다</param>
+        [TestCase(0.02f)]
+        [TestCase(0.04f)]
+        [TestCase(0.06f)]
+        [TestCase(0.08f)]
+        public void DescendsSlantedStairsFromAnyPosition(float startOffset)
+        {
+            UsePlayerBody();
+            CreateDescendingStairs(0.2f, 0.4f, true);
+            _storage.positions.values[0].current = ORIGIN + Vector3.right * startOffset;
+
+            Tick(Vector3.right, 150);
+
+            Assert.That(Offset().y, Is.EqualTo(-1f).Within(TOLERANCE), "옆면이 기운 계단을 끝까지 내려가지 못했다");
+        }
+
+        /// <summary>
+        /// 발이 옆면의 어디에 놓여도 옆면이 기운 계단을 끝까지 올라간다.
+        /// </summary>
+        /// <param name="startOffset">시작 위치를 X로 옮긴 거리 (m). 발이 옆면에 놓이는 자리가 달라진다</param>
+        [TestCase(0.02f)]
+        [TestCase(0.04f)]
+        [TestCase(0.06f)]
+        [TestCase(0.08f)]
+        public void ClimbsSlantedStairsFromAnyPosition(float startOffset)
+        {
+            UsePlayerBody();
+            CreateFloor();
+            CreateStairs(0.25f, 0.35f, true);
+            _storage.positions.values[0].current = ORIGIN + Vector3.right * startOffset;
+
+            Tick(Vector3.right, 150);
+
+            Assert.That(Offset().y, Is.EqualTo(1.25f).Within(TOLERANCE), "옆면이 기운 계단을 끝까지 오르지 못했다");
+        }
+
+        /// <summary>
         /// 낮은 수직 턱 위에서 시작하는 가파른 비탈에 막혀도 앞뒤로 떨지 않는다.
         /// </summary>
         [Test]

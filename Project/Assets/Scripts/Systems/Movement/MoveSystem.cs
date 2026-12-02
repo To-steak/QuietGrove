@@ -253,24 +253,45 @@ namespace QuietGrove.Systems
             in WalkableGroundSettingComponent walkableGround,
             in TerrainLayerSingletonComponent terrainLayer)
         {
-            // 최대 경사보다 가파른 면은 이 수평 거리 안에서 턱 높이만큼 오르내린다
-            float distance = walkableGround.stepHeight / Mathf.Tan(walkableGround.maximumSlopeDegrees * Mathf.Deg2Rad);
+            float distance = TerrainQueryUtility.GetGroundSearchDistance(in walkableGround);
             Vector3 downhill = new Vector3(ground.normal.x, 0f, ground.normal.z).normalized;
 
-            // 턱 높이에서 오르막 쪽을 본다. 가파른 면이 또 있으면 턱보다 높다
+            // 턱 높이에서 오르막 쪽을 본다. 가파른 면이 또 있는데 그 앞에 디딤판이 없으면 턱보다 높다
             if (Physics.Raycast(
                     position + Vector3.up * walkableGround.stepHeight, -downhill, out RaycastHit uphillHit, distance,
                     terrainLayer.layers, QueryTriggerInteraction.Ignore)
-                && Vector3.Angle(uphillHit.normal, Vector3.up) > walkableGround.maximumSlopeDegrees)
+                && Vector3.Angle(uphillHit.normal, Vector3.up) > walkableGround.maximumSlopeDegrees
+                && !HasWalkableGround(position, -downhill, uphillHit.distance - SKIN_WIDTH, in walkableGround, in terrainLayer))
             {
                 return false;
             }
 
             // 발보다 낮은 면이면 내려설 땅이 턱 높이 안에 있어야 한다. 없으면 낭떠러지다
             return ground.point.y >= position.y
-                || (TerrainQueryUtility.TryFindGround(
-                        position + downhill * distance, walkableGround.stepHeight, walkableGround.stepHeight, in terrainLayer, out RaycastHit downhillGround)
-                    && Vector3.Angle(downhillGround.normal, Vector3.up) <= walkableGround.maximumSlopeDegrees);
+                || HasWalkableGround(position, downhill, distance, in walkableGround, in terrainLayer);
+        }
+
+        // 한 방향으로 거리 안을 훑어, 턱 높이 안에 걸을 수 있는 땅이 있는지 확인한다
+        private static bool HasWalkableGround(
+            Vector3 position,
+            Vector3 direction,
+            float distance,
+            in WalkableGroundSettingComponent walkableGround,
+            in TerrainLayerSingletonComponent terrainLayer)
+        {
+            int searchCount = Mathf.CeilToInt(distance / TerrainQueryUtility.GROUND_SEARCH_INTERVAL);
+            for (int searchIndex = 1; searchIndex <= searchCount; searchIndex++)
+            {
+                float searchDistance = Mathf.Min(searchIndex * TerrainQueryUtility.GROUND_SEARCH_INTERVAL, distance);
+                if (TerrainQueryUtility.TryFindGround(
+                        position + direction * searchDistance, walkableGround.stepHeight, walkableGround.stepHeight, in terrainLayer, out RaycastHit ground)
+                    && Vector3.Angle(ground.normal, Vector3.up) <= walkableGround.maximumSlopeDegrees)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // 가파른 면이 지금 발 높이보다 낮아지는 곳까지 물러나는 수평 이동
