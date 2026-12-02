@@ -73,10 +73,8 @@ namespace QuietGrove.Systems
             BodyShapeSettingComponent clearShape = bodyShape;
             clearShape.radius = FindClearRadius(position.current, in bodyShape, in walkableGround, in terrainLayer);
 
-            Vector3 target = Slide(position.current, displacement, in clearShape, in walkableGround, in terrainLayer);
-
-            // 다닐 수 있는 땅이 없으면 그 자리에 멈춘다. 실패가 아니라 막힌 것이라 로그를 찍지 않는다
-            if (!TryMoveToGround(displacement, in clearShape, in walkableGround, in terrainLayer, ref target))
+            // 갈 수 있는 자리가 없으면 그 자리에 멈춘다. 실패가 아니라 막힌 것이라 로그를 찍지 않는다
+            if (!TryFindTarget(position.current, displacement, in clearShape, in walkableGround, in terrainLayer, out Vector3 target))
             {
                 return;
             }
@@ -99,6 +97,40 @@ namespace QuietGrove.Systems
             }
 
             position.current = target;
+        }
+
+        // 이번 틱에 설 자리를 찾는다. 비켜서다 출발한 자리보다 뒤로 밀리면 앞뒤로 떨므로, 벽과 나란한 쪽으로만 다시 움직인다
+        private static bool TryFindTarget(
+            Vector3 start,
+            Vector3 displacement,
+            in BodyShapeSettingComponent bodyShape,
+            in WalkableGroundSettingComponent walkableGround,
+            in TerrainLayerSingletonComponent terrainLayer,
+            out Vector3 target)
+        {
+            Vector3 slideTarget = Slide(start, displacement, in bodyShape, in walkableGround, in terrainLayer);
+            target = slideTarget;
+            if (!TryMoveToGround(displacement, in bodyShape, in walkableGround, in terrainLayer, ref target))
+            {
+                return false;
+            }
+
+            if (Vector3.Dot(target - start, displacement) >= 0f)
+            {
+                return true;
+            }
+
+            Vector3 avoidance = target - slideTarget;
+            Vector3 avoidanceDirection = new Vector3(avoidance.x, 0f, avoidance.z).normalized;
+            Vector3 parallelDisplacement = displacement - avoidanceDirection * Mathf.Min(0f, Vector3.Dot(displacement, avoidanceDirection));
+            if (parallelDisplacement.sqrMagnitude < MINIMUM_DISTANCE * MINIMUM_DISTANCE)
+            {
+                return false;
+            }
+
+            target = Slide(start, parallelDisplacement, in bodyShape, in walkableGround, in terrainLayer);
+            return TryMoveToGround(parallelDisplacement, in bodyShape, in walkableGround, in terrainLayer, ref target)
+                && Vector3.Dot(target - start, displacement) >= 0f;
         }
 
         // 장애물과 겹치지 않는 가장 큰 반지름. 몸의 중심까지 겹쳐 있으면 원래 반지름을 그대로 돌려준다

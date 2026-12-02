@@ -541,15 +541,23 @@ namespace QuietGrove.Tests.EditMode
         public void DoesNotShakeAtDropInFrontOfSlopedWall()
         {
             UsePlayerBody();
-            CreateBox(new Vector3(-4f, -0.5f, 0f), new Vector3(12f, 1f, 40f), Quaternion.identity);
-            CreateBox(new Vector3(7f, -0.9f, 0f), new Vector3(10f, 1f, 40f), Quaternion.identity);
-            Quaternion rotation = Quaternion.Euler(0f, 0f, 60f);
-            Vector3 normal = rotation * Vector3.up;
-            // 발이 x = 2.05까지 갈 수 있는 벽. 낮은 바닥을 덮지 않게 y = 0쯤에서 시작한다
-            Vector3 surfacePoint = new Vector3(2.05f, 1.05f, 0f) - normal * 0.62f;
-            CreateBox(surfacePoint + rotation * new Vector3(4.15f, -0.5f, 0f), new Vector3(10f, 1f, 40f), rotation);
+            CreateDropInFrontOfSlopedWall();
 
             Assert.That(MeasureSwing(Vector3.right), Is.LessThan(0.02f), "턱 앞의 기울어진 벽에 막혀 서지 못하고 앞뒤로 떤다");
+        }
+
+        /// <summary>
+        /// 내려서는 턱 앞에 뒤로 누운 벽이 있어도 비스듬히 걸으면 벽을 따라 간다.
+        /// </summary>
+        [Test]
+        public void SlidesAlongDropInFrontOfSlopedWall()
+        {
+            UsePlayerBody();
+            CreateDropInFrontOfSlopedWall();
+
+            Tick(new Vector3(1f, 0f, 1f).normalized, 100);
+
+            Assert.That(Offset().z, Is.GreaterThan(6f), "턱 앞의 기울어진 벽에 비스듬히 닿자 벽을 따라 가지 못하고 멈췄다");
         }
 
         /// <summary>
@@ -593,11 +601,24 @@ namespace QuietGrove.Tests.EditMode
         {
             UsePlayerBody();
             CreateFloor();
-            Quaternion rotation = Quaternion.Euler(0f, 0f, 46f);
-            CreateBox(new Vector3(2.1f, 0.05f, 0f), new Vector3(0.2f, 0.1f, 20f), Quaternion.identity);
-            CreateBox(new Vector3(2f, 0.1f, 0f) + rotation * new Vector3(5f, -0.5f, 0f), new Vector3(10f, 1f, 20f), rotation);
+            CreateSteepSlopeAboveLowStep();
 
             Assert.That(MeasureSwing(Vector3.right), Is.LessThan(0.02f), "낮은 턱 위의 46도 비탈에 막혀 서지 못하고 앞뒤로 떤다");
+        }
+
+        /// <summary>
+        /// 낮은 수직 턱 위에서 시작하는 가파른 비탈에 비스듬히 닿으면 비탈을 따라 간다.
+        /// </summary>
+        [Test]
+        public void SlidesAlongSteepSlopeAboveLowStep()
+        {
+            UsePlayerBody();
+            CreateFloor();
+            CreateSteepSlopeAboveLowStep();
+
+            Tick(new Vector3(1f, 0f, 1f).normalized, 100);
+
+            Assert.That(Offset().z, Is.GreaterThan(6f), "낮은 턱 위의 46도 비탈에 비스듬히 닿자 비탈을 따라 가지 못하고 멈췄다");
         }
 
         /// <summary>
@@ -729,6 +750,26 @@ namespace QuietGrove.Tests.EditMode
             }
 
             return maximum - minimum;
+        }
+
+        // x = 2에서 0.4m 내려가는 수직 턱과, 그 앞에 60도로 누운 벽
+        private void CreateDropInFrontOfSlopedWall()
+        {
+            CreateBox(new Vector3(-4f, -0.5f, 0f), new Vector3(12f, 1f, 40f), Quaternion.identity);
+            CreateBox(new Vector3(7f, -0.9f, 0f), new Vector3(10f, 1f, 40f), Quaternion.identity);
+            Quaternion rotation = Quaternion.Euler(0f, 0f, 60f);
+            Vector3 normal = rotation * Vector3.up;
+            // 발이 x = 2.05까지 갈 수 있는 벽. 낮은 바닥을 덮지 않게 y = 0쯤에서 시작한다
+            Vector3 surfacePoint = new Vector3(2.05f, 1.05f, 0f) - normal * 0.62f;
+            CreateBox(surfacePoint + rotation * new Vector3(4.15f, -0.5f, 0f), new Vector3(10f, 1f, 40f), rotation);
+        }
+
+        // x = 2에 0.1m 수직 턱이 있고, 그 위로 이어지는 46도 비탈
+        private void CreateSteepSlopeAboveLowStep()
+        {
+            Quaternion rotation = Quaternion.Euler(0f, 0f, 46f);
+            CreateBox(new Vector3(2.1f, 0.05f, 0f), new Vector3(0.2f, 0.1f, 20f), Quaternion.identity);
+            CreateBox(new Vector3(2f, 0.1f, 0f) + rotation * new Vector3(5f, -0.5f, 0f), new Vector3(10f, 1f, 20f), rotation);
         }
 
         // x = 2에서 60도 옆면이 시작해 올라가는 턱
