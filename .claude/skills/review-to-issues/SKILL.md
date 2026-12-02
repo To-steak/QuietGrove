@@ -142,4 +142,4 @@ python Tools/ReviewIssues/review_issue.py --review ... --finding <번호> --verd
 - 리뷰 원본 경로와 지적 수, 판정 커밋과 지우기 커밋(함께 푸시된 다른 커밋이 있으면 그것도)
 - 판정별 이슈 수와, 열어 둔 이슈(`reproduced`)의 번호, 제목, 증거가 된 테스트
 - `not-reproduced`로 닫은 이슈와 지운 테스트
-- `reproduced` 테스트는 고칠 때까지 실패한 채 남는다. 고칠 때는 main에서 `fix/issue-<번호>` 브랜치를 만들어 `Fixes #번호`로 커밋한다고 알린다(리뷰 브랜치가 main에 머지된 뒤).
+- `reproduced` 테스트는 고칠 때까지 실패한 채 남는다. 고칠 때는 그 기능을 만든 브랜치에서 이슈마다 `Fixes #번호`로 커밋한다고 알린다(이미 main에 머지됐으면 main에서 만든 `fix/issue-<번호>` 브랜치에서).
