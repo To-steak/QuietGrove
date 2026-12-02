@@ -269,17 +269,73 @@ namespace QuietGrove.Tests.EditMode
         public void ClimbsLowStepWithSlantedSide()
         {
             const float STEP_HEIGHT = 0.2f;
-            Quaternion rotation = Quaternion.Euler(0f, 0f, 60f);
-            float sideLength = STEP_HEIGHT / Mathf.Sin(60f * Mathf.Deg2Rad);
-            float sideWidth = STEP_HEIGHT / Mathf.Tan(60f * Mathf.Deg2Rad);
             CreateFloor();
-            CreateBox(new Vector3(2f, 0f, 0f) + rotation * new Vector3(sideLength * 0.5f, -0.1f, 0f), new Vector3(sideLength, 0.2f, 20f), rotation);
-            CreateBox(new Vector3(6f + sideWidth, 0f, 0f), new Vector3(8f, STEP_HEIGHT * 2f, 20f), Quaternion.identity);
+            CreateSlantedStep(STEP_HEIGHT);
 
             Tick(Vector3.right, 50);
 
             Assert.That(Offset().x, Is.GreaterThan(4f), "턱 높이(0.3m)보다 낮은 0.2m 턱인데 옆면이 60도로 기울어 올라가지 못했다");
             Assert.That(Offset().y, Is.EqualTo(STEP_HEIGHT).Within(TOLERANCE));
+        }
+
+        /// <summary>
+        /// 옆면이 가파르게 기울었어도 턱 높이보다 낮은 턱에서는 내려온다.
+        /// </summary>
+        [Test]
+        public void DescendsLowStepWithSlantedSide()
+        {
+            const float STEP_HEIGHT = 0.2f;
+            CreateSlantedDrop(STEP_HEIGHT);
+
+            Tick(Vector3.right, 50);
+
+            Assert.That(Offset().x, Is.GreaterThan(4f), "턱 높이(0.3m)보다 낮은 0.2m 턱인데 옆면이 60도로 기울어 내려오지 못했다");
+            Assert.That(Offset().y, Is.EqualTo(-STEP_HEIGHT).Within(TOLERANCE));
+        }
+
+        /// <summary>
+        /// 턱 높이보다 낮은 둥근 돌은 넘어간다.
+        /// </summary>
+        [Test]
+        public void CrossesLowRoundStone()
+        {
+            CreateFloor();
+            // 한 틱에 0.1m씩 움직이는 발이 돌의 가파른 가장자리에 놓이는 위치다
+            CreateSphere(new Vector3(2.07f, -0.05f, 0f), 0.3f);
+
+            Tick(Vector3.right, 50);
+
+            Assert.That(Offset().x, Is.GreaterThan(4f), "턱 높이(0.3m)보다 낮은 0.25m 둥근 돌을 넘지 못했다");
+            Assert.That(Offset().y, Is.EqualTo(0f).Within(TOLERANCE));
+        }
+
+        /// <summary>
+        /// 턱 높이보다 높은 턱은 옆면이 기울었어도 올라가지 못한다.
+        /// </summary>
+        [Test]
+        public void StopsAtHighStepWithSlantedSide()
+        {
+            CreateFloor();
+            CreateSlantedStep(0.5f);
+
+            Tick(Vector3.right, 100);
+
+            Assert.That(Offset().x, Is.InRange(1.5f, 2f + TOLERANCE));
+            Assert.That(Offset().y, Is.EqualTo(0f).Within(TOLERANCE));
+        }
+
+        /// <summary>
+        /// 가파르게 내려가는 깊은 낭떠러지 앞에서 멈춘다.
+        /// </summary>
+        [Test]
+        public void StopsAtCliffWithSlantedSide()
+        {
+            CreateSlantedDrop(2f);
+
+            Tick(Vector3.right, 100);
+
+            Assert.That(Offset().x, Is.InRange(1.8f, 2f + TOLERANCE));
+            Assert.That(Offset().y, Is.EqualTo(0f).Within(TOLERANCE));
         }
 
         /// <summary>
@@ -451,6 +507,36 @@ namespace QuietGrove.Tests.EditMode
                 float topHeight = (stepIndex + 1) * 0.2f;
                 CreateBox(new Vector3(startOffset + 10f, topHeight * 0.5f, 0f), new Vector3(20f, topHeight, 20f), Quaternion.identity);
             }
+        }
+
+        // x = 2에서 60도 옆면이 시작해 올라가는 턱
+        private void CreateSlantedStep(float stepHeight)
+        {
+            Quaternion rotation = Quaternion.Euler(0f, 0f, 60f);
+            float sideLength = stepHeight / Mathf.Sin(60f * Mathf.Deg2Rad);
+            float sideWidth = stepHeight / Mathf.Tan(60f * Mathf.Deg2Rad);
+            CreateBox(new Vector3(2f, 0f, 0f) + rotation * new Vector3(sideLength * 0.5f, -0.1f, 0f), new Vector3(sideLength, 0.2f, 20f), rotation);
+            CreateBox(new Vector3(6f + sideWidth, 0f, 0f), new Vector3(8f, stepHeight * 2f, 20f), Quaternion.identity);
+        }
+
+        // y = 0인 바닥이 x = 2에서 끝나고, 60도 옆면으로 낮은 바닥까지 내려간다
+        private void CreateSlantedDrop(float dropHeight)
+        {
+            Quaternion rotation = Quaternion.Euler(0f, 0f, -60f);
+            float sideLength = dropHeight / Mathf.Sin(60f * Mathf.Deg2Rad);
+            CreateBox(new Vector3(-4f, -0.5f, 0f), new Vector3(12f, 1f, 20f), Quaternion.identity);
+            CreateBox(new Vector3(2f, 0f, 0f) + rotation * new Vector3(sideLength * 0.5f, -0.1f, 0f), new Vector3(sideLength, 0.2f, 20f), rotation);
+            CreateBox(new Vector3(6f, -dropHeight - 0.5f, 0f), new Vector3(10f, 1f, 20f), Quaternion.identity);
+        }
+
+        private void CreateSphere(Vector3 offset, float radius)
+        {
+            GameObject terrainObject = new GameObject("MoveSystemTests Terrain");
+            terrainObject.hideFlags = HideFlags.HideAndDontSave;
+            terrainObject.layer = TERRAIN_LAYER;
+            terrainObject.transform.position = ORIGIN + offset;
+            terrainObject.AddComponent<SphereCollider>().radius = radius;
+            _terrainObjects.Add(terrainObject);
         }
 
         private void CreateBox(Vector3 offset, Vector3 size, Quaternion rotation)

@@ -142,7 +142,8 @@ namespace QuietGrove.Systems
 
                 float heightChange = ground.point.y - target.y;
                 Vector3 avoidance;
-                if (Vector3.Angle(ground.normal, Vector3.up) > walkableGround.maximumSlopeDegrees)
+                if (Vector3.Angle(ground.normal, Vector3.up) > walkableGround.maximumSlopeDegrees
+                    && !IsLowObstacle(target, in ground, in walkableGround, in terrainLayer))
                 {
                     // 움직이는 쪽으로 내려가는 면이면 낭떠러지다. 비켜서면 떨어지므로 멈춘다
                     if (slideIndex == MAXIMUM_SLIDES
@@ -162,6 +163,33 @@ namespace QuietGrove.Systems
 
                 target = Slide(target, avoidance, in bodyShape, in walkableGround, in terrainLayer);
             }
+        }
+
+        // 발이 놓인 가파른 면이 턱 높이 안에서 끝나는지 확인한다. 올라가는 쪽과 내려가는 쪽이 모두 끝나야 낮은 장애물이다
+        private static bool IsLowObstacle(
+            Vector3 position,
+            in RaycastHit ground,
+            in WalkableGroundSettingComponent walkableGround,
+            in TerrainLayerSingletonComponent terrainLayer)
+        {
+            // 최대 경사보다 가파른 면은 이 수평 거리 안에서 턱 높이만큼 오르내린다
+            float distance = walkableGround.stepHeight / Mathf.Tan(walkableGround.maximumSlopeDegrees * Mathf.Deg2Rad);
+            Vector3 downhill = new Vector3(ground.normal.x, 0f, ground.normal.z).normalized;
+
+            // 턱 높이에서 오르막 쪽을 본다. 가파른 면이 또 있으면 턱보다 높다
+            if (Physics.Raycast(
+                    position + Vector3.up * walkableGround.stepHeight, -downhill, out RaycastHit uphillHit, distance,
+                    terrainLayer.layers, QueryTriggerInteraction.Ignore)
+                && Vector3.Angle(uphillHit.normal, Vector3.up) > walkableGround.maximumSlopeDegrees)
+            {
+                return false;
+            }
+
+            // 발보다 낮은 면이면 내려설 땅이 턱 높이 안에 있어야 한다. 없으면 낭떠러지다
+            return ground.point.y >= position.y
+                || (TerrainQueryUtility.TryFindGround(
+                        position + downhill * distance, walkableGround.stepHeight, walkableGround.stepHeight, in terrainLayer, out RaycastHit downhillGround)
+                    && Vector3.Angle(downhillGround.normal, Vector3.up) <= walkableGround.maximumSlopeDegrees);
         }
 
         // 가파른 면이 지금 발 높이보다 낮아지는 곳까지 물러나는 수평 이동
