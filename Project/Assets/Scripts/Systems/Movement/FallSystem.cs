@@ -16,6 +16,8 @@ namespace QuietGrove.Systems
         private const int MAXIMUM_SLIDE_HALVINGS = 5;
         // 몸이 모서리에 먼저 닿아도 땅까지 남은 거리가 이보다 짧으면 선 것으로 본다 (m)
         private const float LANDING_TOLERANCE = 0.001f;
+        // 미끄러질 자리를 비교할 때 아래로 보는 최소 거리 (m). 장애물과 띄워 두는 거리보다 커야 한다
+        private const float MINIMUM_SEARCH_DISTANCE = 0.1f;
         // 좁은 틈인지 볼 때 180도를 나누는 방향의 수. 방향마다 양쪽을 본다
         private const int SIDE_DIRECTION_COUNT = 8;
 
@@ -295,7 +297,7 @@ namespace QuietGrove.Systems
             return false;
         }
 
-        // 몸이나 발이 닿기 전까지 내려갈 수 있는 거리. 턱 높이까지만 본다
+        // 몸이나 발이 닿기 전까지 내려갈 수 있는 거리. 턱 높이까지만 보되, 턱 높이가 낮아도 자리를 비교할 수 있게 조금은 본다
         private static float FindClearFallDistance(
             Vector3 position,
             float radius,
@@ -303,7 +305,7 @@ namespace QuietGrove.Systems
             in WalkableGroundSettingComponent walkableGround,
             in TerrainLayerSingletonComponent terrainLayer)
         {
-            float distance = walkableGround.stepHeight;
+            float distance = Mathf.Max(walkableGround.stepHeight, MINIMUM_SEARCH_DISTANCE);
             if (ObstacleQueryUtility.TryFindObstacle(
                     position, Vector3.down, distance, radius, in bodyShape, in walkableGround, in terrainLayer, out RaycastHit hit))
             {

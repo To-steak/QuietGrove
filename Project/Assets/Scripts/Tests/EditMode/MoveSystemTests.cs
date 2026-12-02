@@ -1526,6 +1526,46 @@ namespace QuietGrove.Tests.EditMode
         }
 
         /// <summary>
+        /// 턱 높이가 낮아도 낭떠러지 모서리에서 멈추면 아래 땅까지 떨어진다.
+        /// </summary>
+        /// <param name="stepHeight">턱 높이 (m)</param>
+        /// <param name="overDistance">낭떠러지 끝을 넘은 거리 (m)</param>
+        [Test]
+        public void SlidesOffCliffEdgeWithLowStepHeight(
+            [Values(0f, 0.01f, 0.02f, 0.05f, 0.1f)] float stepHeight,
+            [Values(0.01f, 0.1f, 0.3f, 0.55f)] float overDistance)
+        {
+            UsePlayerBody();
+            _storage.walkableGroundSettings.values[0].stepHeight = stepHeight;
+            CreateCliff(3f);
+            PlaceAt(Vector3.right * (2f + overDistance));
+
+            Tick(Vector3.zero, 200);
+
+            Assert.That(Offset().y, Is.EqualTo(-3f).Within(TOLERANCE), "턱 높이가 낮을 때 낭떠러지 모서리에 얹힌 채 멈췄다");
+        }
+
+        /// <summary>
+        /// 턱 높이가 낮아도 가파른 비탈에서 아래 땅까지 미끄러져 내려온다.
+        /// </summary>
+        /// <param name="stepHeight">턱 높이 (m)</param>
+        /// <param name="slopeDegrees">비탈의 기울기 (도)</param>
+        [Test]
+        public void SlidesDownSteepSlopeWithLowStepHeight(
+            [Values(0f, 0.01f, 0.02f, 0.05f, 0.1f)] float stepHeight,
+            [Values(50f, 60f, 70f)] float slopeDegrees)
+        {
+            UsePlayerBody();
+            _storage.walkableGroundSettings.values[0].stepHeight = stepHeight;
+            CreateSteepSlopeBelowFlatTop(slopeDegrees);
+            PlaceAt(new Vector3(2.5f, 1f, 0f));
+
+            Tick(Vector3.zero, 200);
+
+            Assert.That(Offset().y, Is.EqualTo(-3f).Within(0.05f), "턱 높이가 낮을 때 가파른 비탈에서 멈췄다");
+        }
+
+        /// <summary>
         /// 턱 높이가 0이어도 낭떠러지 모서리에 얹힌 채 멈추지 않고 떨어진다.
         /// </summary>
         [Test]
