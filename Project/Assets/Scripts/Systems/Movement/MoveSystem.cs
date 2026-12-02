@@ -105,7 +105,7 @@ namespace QuietGrove.Systems
                 }
 
                 Vector3 direction = remaining / distance;
-                GetCapsule(target, in bodyShape, in walkableGround, out Vector3 bottom, out Vector3 top);
+                BodyShapeUtility.GetObstacleCapsule(target, in bodyShape, in walkableGround, out Vector3 bottom, out Vector3 top);
                 if (!Physics.CapsuleCast(
                         bottom, top, bodyShape.radius, direction, out RaycastHit hit, distance + SKIN_WIDTH,
                         terrainLayer.layers, QueryTriggerInteraction.Ignore))
@@ -217,7 +217,7 @@ namespace QuietGrove.Systems
                 return false;
             }
 
-            GetCapsule(position, in bodyShape, in walkableGround, out Vector3 bottom, out Vector3 top);
+            BodyShapeUtility.GetObstacleCapsule(position, in bodyShape, in walkableGround, out Vector3 bottom, out Vector3 top);
             if (!Physics.CapsuleCast(
                     bottom, top, bodyShape.radius, Vector3.up * Mathf.Sign(heightChange), out RaycastHit hit, distance + SKIN_WIDTH,
                     terrainLayer.layers, QueryTriggerInteraction.Ignore))
@@ -245,22 +245,9 @@ namespace QuietGrove.Systems
             in WalkableGroundSettingComponent walkableGround,
             in TerrainLayerSingletonComponent terrainLayer)
         {
-            GetCapsule(position, in bodyShape, in walkableGround, out Vector3 bottom, out Vector3 top);
+            BodyShapeUtility.GetObstacleCapsule(position, in bodyShape, in walkableGround, out Vector3 bottom, out Vector3 top);
             return Physics.CheckCapsule(
                 bottom, top, bodyShape.radius - SKIN_WIDTH, terrainLayer.layers, QueryTriggerInteraction.Ignore);
-        }
-
-        // 턱 높이만큼 바닥을 띄운 캡슐. 낮은 턱과 완만한 경사가 벽으로 잡히지 않는다
-        private static void GetCapsule(
-            Vector3 position,
-            in BodyShapeSettingComponent bodyShape,
-            in WalkableGroundSettingComponent walkableGround,
-            out Vector3 bottom,
-            out Vector3 top)
-        {
-            float bottomHeight = walkableGround.stepHeight + bodyShape.radius;
-            bottom = position + Vector3.up * bottomHeight;
-            top = position + Vector3.up * Mathf.Max(bottomHeight, bodyShape.height - bodyShape.radius);
         }
     }
 }
