@@ -48,15 +48,18 @@ namespace QuietGrove.Utilities
 
         /// <summary>
         /// 발이 놓인 가파른 면이 턱 높이 안에서 끝나는지 확인한다. 올라가는 쪽과 내려가는 쪽이 모두 끝나야 낮은 장애물이다.
+        /// 올라서는 중이면 올라가는 쪽만 본다.
         /// </summary>
         /// <param name="position">발바닥의 위치 (m)</param>
         /// <param name="ground">발이 놓인 가파른 면</param>
+        /// <param name="isClimbing">올라서는 중이면 true</param>
         /// <param name="walkableGround">걸을 수 있는 땅 설정. 읽기만 한다</param>
         /// <param name="terrainLayer">지형 레이어. 읽기만 한다</param>
         /// <returns>낮은 장애물이면 true</returns>
         public static bool IsLowObstacle(
             Vector3 position,
             in RaycastHit ground,
+            bool isClimbing,
             in WalkableGroundSettingComponent walkableGround,
             in TerrainLayerSingletonComponent terrainLayer)
         {
@@ -73,9 +76,8 @@ namespace QuietGrove.Utilities
                 return false;
             }
 
-            // 발보다 낮은 면이면 내려설 땅이 턱 높이 안에 있어야 한다. 없으면 낭떠러지다
-            return ground.point.y >= position.y
-                || HasWalkableGround(position, downhill, distance, in walkableGround, in terrainLayer);
+            // 내려설 땅도 턱 높이 안에 있어야 한다. 없으면 높은 비탈의 맨 위나 낭떠러지다
+            return isClimbing || HasWalkableGround(position, downhill, distance, in walkableGround, in terrainLayer);
         }
 
         // 한 방향으로 거리 안을 훑어, 턱 높이 안에 걸을 수 있는 땅이 있는지 확인한다

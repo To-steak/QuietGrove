@@ -75,9 +75,11 @@ namespace QuietGrove.Systems
 
             // 몸이 걸리지 않고 땅에 닿으면 선다
             bool isBlocked = hasObstacle && hit.distance < groundDistance - LANDING_TOLERANCE;
+            // 이번 틱에 걸어 올라왔으면 올라서는 중이다. 멈추면 가파른 면에서 미끄러진다
+            bool isClimbing = position.current.y > position.previous.y;
             bool isWalkable = hasGround
                 && (Vector3.Angle(ground.normal, Vector3.up) <= walkableGround.maximumSlopeDegrees
-                    || TerrainQueryUtility.IsLowObstacle(position.current, in ground, in walkableGround, in terrainLayer));
+                    || TerrainQueryUtility.IsLowObstacle(position.current, in ground, isClimbing, in walkableGround, in terrainLayer));
             if (!isBlocked && isWalkable)
             {
                 position.current.y = ground.point.y;

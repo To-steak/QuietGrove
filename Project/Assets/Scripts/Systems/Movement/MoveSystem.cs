@@ -166,7 +166,7 @@ namespace QuietGrove.Systems
                 float heightChange = ground.point.y - target.y;
                 Vector3 avoidance;
                 if (Vector3.Angle(ground.normal, Vector3.up) > walkableGround.maximumSlopeDegrees
-                    && !TerrainQueryUtility.IsLowObstacle(target, in ground, in walkableGround, in terrainLayer))
+                    && !TerrainQueryUtility.IsLowObstacle(target, in ground, heightChange >= 0f, in walkableGround, in terrainLayer))
                 {
                     // 발보다 낮은 가파른 면으로는 FallSystem이 미끄러뜨린다
                     if (canFall && heightChange <= 0f)

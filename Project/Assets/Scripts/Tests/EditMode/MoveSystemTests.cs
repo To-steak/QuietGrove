@@ -1400,6 +1400,25 @@ namespace QuietGrove.Tests.EditMode
         }
 
         /// <summary>
+        /// 가파른 비탈의 윗면 끝을 살짝 넘어도, 위로 걷는 동안은 윗면으로 돌아온다.
+        /// </summary>
+        /// <param name="slopeDegrees">비탈의 기울기 (도)</param>
+        [TestCase(50f)]
+        [TestCase(55f)]
+        [TestCase(70f)]
+        public void ReturnsToTopOfSteepSlopeByWalkingUp(float slopeDegrees)
+        {
+            UsePlayerBody();
+            CreateSteepSlopeBelowFlatTop(slopeDegrees);
+            PlaceAt(Vector3.right * 1.93f);
+            Tick(Vector3.right, 5);
+
+            Tick(Vector3.left, 40);
+
+            Assert.That(Offset().y, Is.EqualTo(0f).Within(TOLERANCE), "윗면 끝을 0.43m 넘은 뒤 위로 걸어도 윗면에 돌아오지 못했다");
+        }
+
+        /// <summary>
         /// 턱 높이가 0이어도 낭떠러지 모서리에 얹힌 채 멈추지 않고 떨어진다.
         /// </summary>
         [Test]
