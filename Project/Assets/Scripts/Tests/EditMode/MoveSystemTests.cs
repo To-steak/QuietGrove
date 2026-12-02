@@ -903,6 +903,48 @@ namespace QuietGrove.Tests.EditMode
         }
 
         /// <summary>
+        /// 어디에서 출발해 똑바로나 비스듬히 내려가도, 가파른 계단에서 갇히지 않는다.
+        /// </summary>
+        /// <param name="rise">단 높이 (m)</param>
+        /// <param name="tread">디딤 (m)</param>
+        [TestCase(0.4f, 0.25f)]
+        [TestCase(0.44f, 0.3f)]
+        [TestCase(0.35f, 0.25f)]
+        [TestCase(0.3f, 0.2f)]
+        public void CanLeaveSteepStairsFromAnyPosition(float rise, float tread)
+        {
+            UsePlayerBody();
+            CreateDescendingStairs(rise, tread, false);
+
+            int trappedCount = 0;
+            foreach (Vector3 descendDirection in new[] { Vector3.right, new Vector3(1f, 0f, 1f).normalized })
+            {
+                for (int startIndex = 0; startIndex < 10; startIndex++)
+                {
+                    _storage.positions.values[0].current = ORIGIN + Vector3.right * (1.5f + startIndex * 0.01f);
+                    Tick(descendDirection, 40);
+                    Vector3 stairPosition = _storage.positions.values[0].current;
+
+                    // 열두 방향 가운데 가장 멀리 간 거리
+                    float farthestDistance = 0f;
+                    for (int directionIndex = 0; directionIndex < 12; directionIndex++)
+                    {
+                        _storage.positions.values[0].current = stairPosition;
+                        Tick(Quaternion.Euler(0f, directionIndex * 30f, 0f) * Vector3.right, 20);
+                        farthestDistance = Mathf.Max(farthestDistance, Vector3.Distance(_storage.positions.values[0].current, stairPosition));
+                    }
+
+                    if (farthestDistance < 0.5f)
+                    {
+                        trappedCount++;
+                    }
+                }
+            }
+
+            Assert.That(trappedCount, Is.EqualTo(0), "20번 내려가는 동안 어느 방향으로도 움직이지 못하게 갇힌 횟수");
+        }
+
+        /// <summary>
         /// 내리막 홈을 걷는 동안 좌우로 떨지 않는다.
         /// </summary>
         /// <param name="width">홈의 폭 (m). 1.4면 몸이 홈 안에 들어간다</param>

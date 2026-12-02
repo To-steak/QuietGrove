@@ -210,7 +210,8 @@ namespace QuietGrove.Systems
             return target;
         }
 
-        // 땅의 높이로 옮긴다. 발이 너무 가파른 면에 놓이거나 그 길에 기울어진 벽이 있으면 옆으로 비켜서고, 땅을 다시 찾는다
+        // 땅의 높이로 옮긴다. 발이 너무 가파른 면에 놓이거나 그 길에 기울어진 벽이 있으면 옆으로 비켜서고, 땅을 다시 찾는다.
+        // 내려가다 비켜선 자리에 땅이 없으면, 비켜서기 전 자리에서 모서리에 닿기 전까지만 내려간다. 이동을 버리면 계단에서 발이 뜬 채 갇힌다
         private static bool TryMoveToGround(
             Vector3 start,
             Vector3 displacement,
@@ -220,11 +221,14 @@ namespace QuietGrove.Systems
             in TerrainLayerSingletonComponent terrainLayer,
             ref Vector3 target)
         {
+            bool hasClearTarget = false;
+            Vector3 clearTarget = target;
             for (int slideIndex = 0; ; slideIndex++)
             {
                 if (!TerrainQueryUtility.TryFindGround(target, walkableGround.stepHeight, walkableGround.stepHeight, in terrainLayer, out RaycastHit ground))
                 {
-                    return false;
+                    target = clearTarget;
+                    return hasClearTarget;
                 }
 
                 float heightChange = ground.point.y - target.y;
@@ -248,6 +252,11 @@ namespace QuietGrove.Systems
                 {
                     target.y += clearHeightChange;
                     return true;
+                }
+                else if (heightChange < 0f && !hasClearTarget)
+                {
+                    hasClearTarget = true;
+                    clearTarget = target + Vector3.up * clearHeightChange;
                 }
 
                 target = Slide(target, avoidance, radius, in bodyShape, in walkableGround, in terrainLayer);
@@ -353,7 +362,7 @@ namespace QuietGrove.Systems
             // 모서리나 벽에서 멀어지는 쪽으로 이번 틱에 이미 움직인 거리
             float movedDistance = horizontalLength < MINIMUM_DISTANCE ? 0f : Vector3.Dot(movement, horizontalNormal) / horizontalLength;
             bool isLimited = heightChange < 0f && (isFlat || movedDistance > MINIMUM_DISTANCE);
-            if (isLimited)
+            if (heightChange < 0f)
             {
                 clearHeightChange = -Mathf.Clamp(hit.distance - SKIN_WIDTH, 0f, distance);
             }
