@@ -2383,37 +2383,6 @@ Transform:
   - {fileID: 4962382736281671861}
   m_Father: {fileID: 1068402084443136130}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &4451922202821074075
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 4939520507328450742}
-  m_Layer: 0
-  m_Name: LookPos
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &4939520507328450742
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4451922202821074075}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.8, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 7117368561118834350}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &4458071449883227154
 GameObject:
   m_ObjectHideFlags: 0
@@ -2543,6 +2512,7 @@ GameObject:
   - component: {fileID: 8086862904026708048}
   - component: {fileID: 6342396583202180518}
   - component: {fileID: 7243316977991963538}
+  - component: {fileID: 1468875298407775556}
   m_Layer: 0
   m_Name: SD_unitychan_humanoid-Double Shaded
   m_TagString: Untagged
@@ -2559,12 +2529,11 @@ Transform:
   m_GameObject: {fileID: 4530468006302715084}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.5, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 2, y: 2, z: 2}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1068402084443136130}
-  - {fileID: 4939520507328450742}
   - {fileID: 3278617819464670448}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -2578,10 +2547,10 @@ Animator:
   m_GameObject: {fileID: 4530468006302715084}
   m_Enabled: 1
   m_Avatar: {fileID: 9000000, guid: dd6ec75974b69a3409711f8110698bbb, type: 3}
-  m_Controller: {fileID: 9100000, guid: a0702f03fac0faa4d983e423203b2fb4, type: 2}
+  m_Controller: {fileID: 9100000, guid: 79c94d060a536c64988595e1205e0315, type: 2}
   m_CullingMode: 1
   m_UpdateMode: 0
-  m_ApplyRootMotion: 1
+  m_ApplyRootMotion: 0
   m_LinearVelocityBlending: 0
   m_StabilizeFeet: 0
   m_AnimatePhysics: 0
@@ -2704,6 +2673,19 @@ MonoBehaviour:
   - {fileID: 6670211631745499427}
   - {fileID: 5413434908474823791}
   - {fileID: 362122535009434259}
+--- !u!114 &1468875298407775556
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4530468006302715084}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 77cfe3c4aa40cb847bdd4ae32a8e27e7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: QuietGrove.Presentation::QuietGrove.Presentation.Views.ModelView
+  animator: {fileID: 8086862904026708048}
 --- !u!1 &4532542607019573356
 GameObject:
   m_ObjectHideFlags: 0
@@ -3743,7 +3725,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: -0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: -0.000000002661807}
-  m_LocalScale: {x: 2, y: 2, z: 2}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4372581377628316095}

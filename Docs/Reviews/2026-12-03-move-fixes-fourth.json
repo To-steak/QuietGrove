@@ -1,0 +1,100 @@
+{
+  "summary": "QuietGrove의 두 커밋 사이 diff를 영역별 리뷰 에이전트로 나눠, 바뀐 코드와 그 참조를 따라 읽고 정해진 JSON 형식으로 지적을 모은다",
+  "agentCount": 1,
+  "logs": [],
+  "result": {
+    "date": "2026-12-03",
+    "base": "f32778a",
+    "commit": "adbc390",
+    "context": "지난 diff 리뷰(Docs/Reviews/2026-12-03-move-fixes-third.json)의 이슈 #15, #16을 고친 코드다. 이슈 #3(몸이 넓을 때의 턱과 경사)은 알려진 한계로 열어 두었고 테스트 2개가 실패하는 것이 정상이다. 천장에 닿으면 비켜서지 않고 멈추는 것은 #6에서 사용자가 정했다. 다음 기능(낙하)에서 낭떠러지에서 멈추는 동작을 바꾸고, 계단에서 멈춰 서면 발이 뜬 채 남는 것도 함께 다룰 예정이다. 벽에 겹친 동안 머리 쪽 판정이 겹친 깊이만큼 느슨한 것은 알고 남겨 두었다. 높이가 턱 높이와 똑같은 0.45m 계단을 내려가지 못하는 것은 이번 수정 전부터 있었고 원인은 확인하지 않았다. 플레이어 값은 반지름 0.6, 높이 2.4, 턱 높이 0.45, 최대 경사 45도, 속도 5m/s다.",
+    "request": [
+      {
+        "key": "A1",
+        "name": "A1. 이동",
+        "files": [
+          "Project/Assets/Scripts/Systems/Movement/MoveSystem.cs"
+        ],
+        "focus": "모서리에 걸리면 닿기 전까지만 내려가 발이 뜬 상태에서 이어지는 틱의 이동, 벽에서 멀어지는 쪽으로 움직일 때만 거리를 제한하는 조건, 좁은 내리막 홈과 비스듬히 내려가는 계단, 겹쳤을 때 두 질의 중 가까운 장애물을 쓰는 TryFindObstacle"
+      }
+    ],
+    "areas": [
+      {
+        "area": "A1. 이동",
+        "filesRead": [
+          "Project/Assets/Scripts/Systems/Movement/MoveSystem.cs",
+          "Project/Assets/Scripts/Utilities/BodyShapeUtility.cs",
+          "Project/Assets/Scripts/Utilities/TerrainQueryUtility.cs",
+          "Docs/Reviews/2026-12-03-move-fixes-third.json",
+          ".claude/rules/architecture.md",
+          ".claude/rules/conventions.md"
+        ],
+        "findings": [
+          {
+            "title": "가파른 계단을 내려가다 발이 뜬 채 멈추면 어느 방향으로도 움직이지 못한다",
+            "file": "Project/Assets/Scripts/Systems/Movement/MoveSystem.cs",
+            "line": 358,
+            "category": "bug",
+            "severity": "high",
+            "confidence": "high",
+            "description": "모서리에 걸리면 닿기 전까지만 내려가므로(358, 249줄) 발이 뜬 높이가 다음 틱으로 넘어간다. 뜬 높이와 다음 단 높이를 더해 0.45m를 넘으면 TryFindGround가 다음 단을 찾지 못해 앞으로 가지 못한다. 이때 MoveSystem은 제자리에서 return하므로 남은 높이도 내려가지 않는다.\n\n옆으로 가도 막힌다. 발이 떠 있어 heightChange가 음수이고, 등 뒤 모서리에서 앞쪽(내리막 쪽)으로 비켜서게 된다. 비켜선 자리는 다음 단 위라 땅이 범위 밖이고, 225줄이 false를 돌려주어 그 틱의 이동이 모두 버려진다. 비켜서지 않고 clearHeightChange만 쓰는 길은 시도하지 않는다. 뒤쪽은 몸이 윗단 모서리에 막힌다.\n\nf32778a에서는 발이 항상 땅에 붙어 heightChange가 0이었다. 앞으로 막혀도 옆으로 걸을 수 있었고, 같은 조사에서 갇힌 경우는 없었다.\n\n전제: 단 높이는 턱 높이보다 낮지만 약 54도보다 가파른 수직 단 계단이나 바위 단이 맵에 있다. 0.3/0.3, 0.3/0.35, 0.4/0.35, 0.44/0.44에서는 갇히지 않았다. 알려 준 '계단에서 멈춰 서면 발이 뜬 채 남는 것'과 달리, 입력을 넣어도 움직이지 못하는 문제다. 결과는 같은 계산을 Unity 밖에서 흉내 내 얻었고 Unity에서 돌리지는 않았다.",
+            "failureScenario": "플레이어 값으로 단 높이 0.4m, 디딤 0.25m인 넓은 계단(8단, 옆벽 없음)을 첫 모서리 0.05m 앞에서 +X로 똑바로 내려간다. 5틱 뒤 (0.45, -0.633)에서 발이 0.167m 뜬 채 멈춘다. 그 뒤 +Z, -Z, -X로 50틱씩 걸어도 위치가 전혀 바뀌지 않는다. f32778a는 (0.25, -0.4)에서 멈추지만 옆이나 뒤로 5m를 그대로 걷는다.\n\n출발 위치 10개와 방향 2개(정면, 45도)로 20번씩 내려가며 12방향을 시험했을 때 갇힌 횟수는 0.4/0.25에서 20번, 0.44/0.3과 0.35/0.25에서 6번, 0.3/0.2에서 3번이다. 0.4/0.3에서는 완전히 갇히지 않아도 중간에 옆으로 걷지 못하는 자리가 생긴다.",
+            "evidence": "MoveSystem.cs:358 `clearHeightChange = -Mathf.Clamp(hit.distance - SKIN_WIDTH, 0f, distance)`, :249 `target.y += clearHeightChange`, :225-228 비켜선 뒤 다시 찾은 땅이 없으면 `return false`, :253 `target = Slide(target, avoidance, ...)`, :76-79 `return`(위치를 바꾸지 않음), TerrainQueryUtility.cs의 TryFindGround(발 위아래 stepHeight까지만 찾음)"
+          },
+          {
+            "title": "몸보다 좁은 내리막 홈에서 멈추지 않고, 발이 뜬 채 틱마다 좌우로 떨며 지나간다",
+            "file": "Project/Assets/Scripts/Systems/Movement/MoveSystem.cs",
+            "line": 249,
+            "category": "bug",
+            "severity": "medium",
+            "confidence": "high",
+            "description": "홈의 양쪽 모서리에 몸의 둥근 아래쪽이 걸리면 비켜서기가 좌우를 번갈아 되풀이되고, MAXIMUM_SLIDES에서 마지막으로 밀린 쪽 자리에 clearHeightChange를 더해 끝난다(244-250줄). f32778a는 땅까지 내려간 자리가 장애물과 겹쳐 90줄의 검사에서 멈췄다. 이제는 닿기 전까지만 내려가 겹치지 않으므로 검사를 통과한다.\n\n그래서 양쪽 모서리에 얹힌 채 공중을 걷고, 한 틱마다 반대쪽으로 밀려 좌우로 떤다. TryFindTarget의 다시 움직이기도 막지 못한다. 비켜선 방향이 이동 방향과 수직이라 parallelDisplacement가 displacement와 같고, 같은 자리를 다시 받아들인다(124-135줄). 멈춰 선 뒤가 아니라 계속 걷는 동안 이어지므로 알려진 '발이 잠깐 뜨는 것'과 다르다.\n\n전제: 폭이 몸 지름(1.2m)보다 좁고, 위쪽 땅에서 낮은 계단이나 경사로 내려가는 홈이 맵에 있다. 결과는 같은 계산을 Unity 밖에서 흉내 내 얻었고 Unity에서 돌리지는 않았다.",
+            "failureScenario": "플레이어 값으로 폭 0.8m 홈을 중심에서 0.07m 벗어나 +X로 걷는다. 홈은 단 높이 0.15m, 디딤 0.4m로 0.75m까지 내려간 뒤 평평하고, 양옆 땅은 높이 0이다. f32778a는 x=1.587, y=-0.6에서 멈춘다. adbc390은 y=-0.558에 머문 채 바닥(-0.75)에서 0.19m 떠서 계속 걷고, z가 틱마다 -0.037과 +0.037을 오가 50Hz로 7.4cm씩 떤다. 홈 깊이가 0.9m면 0.34m 떠서 끝까지 간다.\n\n폭 0.6m에 기울기 10도인 홈에서도 z가 26틱 동안 2~4cm씩 튀고 발이 0.44m까지 뜬다.",
+            "evidence": "MoveSystem.cs:244-250 `|| slideIndex == MAXIMUM_SLIDES) { target.y += clearHeightChange; return true; }`, :356-359 clearHeightChange 제한, :90-94 겹침 검사, :124 `displacement - avoidanceDirection * Mathf.Min(0f, ...)`, :131-135"
+          },
+          {
+            "title": "가파른 계단을 비스듬히 내려가면 여전히 설정 속도보다 한 틱에 최대 1.4배 멀리 나아간다",
+            "file": "Project/Assets/Scripts/Systems/Movement/MoveSystem.cs",
+            "line": 374,
+            "category": "bug",
+            "severity": "low",
+            "confidence": "high",
+            "description": "비켜설 거리의 한도를 maximumDistance - movedDistance로 정하는데, movedDistance는 이동을 모서리의 법선 방향으로 투영한 성분뿐이다. 계단과 나란한 성분은 빼지 않는다. 그래서 법선 방향으로만 0.1m로 제한되고, 나란한 성분이 그대로 더해져 한 틱의 수평 이동이 0.1m를 넘는다.\n\n정면으로 내려갈 때는 0.1m로 맞다. 이슈 #15를 고친 범위가 정면 이동에 그친 것이다. f32778a보다는 줄었다(0.3/0.3을 45도로 내려갈 때 0.185m에서 0.122m). 추가된 테스트 KeepsSpeedOnDescendingStairs도 정면만 확인한다.\n\n전제: 단 0.3m에 디딤 0.35m 이하처럼 가파른 수직 단 계단이 맵에 있다. 수치는 같은 계산을 Unity 밖에서 흉내 낸 것이고 Unity에서 돌리지는 않았다.",
+            "failureScenario": "플레이어 값으로 단 0.3m, 디딤 0.3m 계단을 내려간다. 내리막 방향에서 45도로 걸으면 한 틱에 최대 0.122m, 60도면 0.132m, 75도면 0.139m(설정 0.1m) 나아간다. 계단 쪽으로 밀리는 틱이 되풀이되어 걷는 방향이 흔들리고, 평균 이동 거리는 5~7% 길다. 0.4/0.35나 0.44/0.35 계단에서는 평균 약 11~14% 빠르다.",
+            "evidence": "MoveSystem.cs:354 `Vector3.Dot(movement, horizontalNormal) / horizontalLength`, :374 `Mathf.Min(avoidanceDistance, maximumDistance - Mathf.Max(0f, movedDistance))`, :245 `target - start, displacement.magnitude`, :124 비켜서는 쪽이 이동 방향과 같은 편이면 Min(0, ...)이 0이라 다시 움직여도 같은 결과다"
+          }
+        ]
+      }
+    ],
+    "failed": []
+  },
+  "workflowProgress": [
+    {
+      "type": "workflow_phase",
+      "index": 1,
+      "title": "Review"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 1,
+      "label": "diff-review:A1",
+      "phaseIndex": 1,
+      "phaseTitle": "Review",
+      "agentId": "a9bbfdb14da950bf8",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796233244581,
+      "queuedAt": 1796233244281,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "너는 Unity 6 3인칭 액션 RPG(QuietGrove) 코드의 리뷰어다. 저장소 루트는 현재 작업 디렉터리이고, 작업 트리는 커밋 adbc390과 같다.\n이번 리뷰는 커밋 f32778a에서 adbc390까지 바뀐 코드만 본다.\n배경:\n- 게임 로직은 고정 시간 간격 틱으로 돈다. 틱 길이는 Project Settings > Time > Fixed Timestep이다.\n- 엔티티는 번호 하나이고, 데이터는 모두 컴포넌트에 있다. EntityStorage가 컴포넌트 종류마다 ComponentArray<T> 하나를 둔다. 배열에 없으면 그 엔티티는 그 컴포넌트를 갖지 않은 것이다. 종류마다 어떤 컴포넌트를 갖는지는 Entities/EntityKinds에 모여 있다.\n- System은 필요한 컴포넌트 배열만 …",
+      "promptFramed": true,
+      "lastProgressAt": 1796233503467,
+      "tokens": 179228,
+      "toolCalls": 12,
+      "durationMs": 258883,
+      "resultPreview": "{\"filesRead\":[\"Project/Assets/Scripts/Systems/Movement/MoveSystem.cs\",\"Project/Assets/Scripts/Utilities/BodyShapeUtility.cs\",\"Project/Assets/Scripts/Utilities/TerrainQueryUtility.cs\",\"Docs/Reviews/2026-12-03-move-fixes-third.json\",\".claude/rules/architecture.md\",\".claude/rules/conventions.md\"],\"findings\":[{\"title\":\"가파른 계단을 내려가다 발이 뜬 채 멈추면 어느 방향으로도 움직이지 못한다\",\"file\":\"Project/Assets/Scripts/Systems/M…"
+    }
+  ],
+  "totalTokens": 179228,
+  "totalToolCalls": 12
+}

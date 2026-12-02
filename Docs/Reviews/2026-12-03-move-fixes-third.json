@@ -1,0 +1,88 @@
+{
+  "summary": "QuietGrove의 두 커밋 사이 diff를 영역별 리뷰 에이전트로 나눠, 바뀐 코드와 그 참조를 따라 읽고 정해진 JSON 형식으로 지적을 모은다",
+  "agentCount": 1,
+  "logs": [],
+  "result": {
+    "date": "2026-12-03",
+    "base": "7143c53",
+    "commit": "f32778a",
+    "context": "지난 diff 리뷰(Docs/Reviews/2026-12-03-move-fixes-second.json)의 이슈 #12~#14를 고친 코드다. 이슈 #3(몸이 넓을 때의 턱과 경사)은 알려진 한계로 열어 두었고 테스트 2개가 실패하는 것이 정상이다. 천장에 닿으면 비켜서지 않고 멈추는 것은 #6에서 사용자가 정했다. 낭떠러지에서 멈추는 동작은 다음 기능(낙하)에서 바꿀 예정이다. 플레이어 값은 반지름 0.6, 높이 2.4, 턱 높이 0.45, 최대 경사 45도, 속도 5m/s다.",
+    "request": [
+      {
+        "key": "A1",
+        "name": "A1. 이동",
+        "files": [
+          "Project/Assets/Scripts/Systems/Movement/MoveSystem.cs"
+        ],
+        "focus": "TryFindTarget이 벽에서 멀어진 자리를 거절하고 다시 움직이는 조건, 누운 면에서 한 틱 거리까지만 비켜서는 제한, 캡슐의 자리를 두고 반지름만 줄인 몸으로 움직일 때 머리 위와 발 쪽의 판정"
+      }
+    ],
+    "areas": [
+      {
+        "area": "A1. 이동",
+        "filesRead": [
+          "Project/Assets/Scripts/Systems/Movement/MoveSystem.cs",
+          "Project/Assets/Scripts/Utilities/BodyShapeUtility.cs",
+          "Project/Assets/Scripts/Utilities/TerrainQueryUtility.cs",
+          "Project/Assets/Scripts/Core/World.Tick.cs",
+          "Docs/Reviews/2026-12-03-move-fixes-second.json"
+        ],
+        "findings": [
+          {
+            "title": "가파른 계단을 내려갈 때 누운 면에서 비켜선 거리가 이동 거리에 더해져, 설정 속도보다 최대 1.5배 빨라지고 울컥거린다",
+            "file": "Project/Assets/Scripts/Systems/Movement/MoveSystem.cs",
+            "line": 226,
+            "category": "bug",
+            "severity": "medium",
+            "confidence": "high",
+            "description": "flatAvoidanceDistance는 Slide가 이미 옮긴 거리를 빼지 않고 displacement.magnitude로 시작한다. 계단을 내려가면 등 뒤 단의 모서리가 캡슐의 둥근 아래쪽에 닿는다. 이때 비켜서는 방향은 걷는 방향이라, 한 틱에 Slide 0.1m와 비켜서기 0.1m를 더해 0.2m까지 나아간다. TryFindTarget의 새 조건(119줄)도 이를 막지 못한다. 비켜서는 쪽이 이동 방향과 같으면 124줄의 Min(0, ...)이 0이라 parallelDisplacement가 displacement와 같고, 같은 계산을 되풀이해 같은 자리를 받아들인다. 7143c53에서는 이런 면에서 비켜서지 않아, 0.3/0.3과 0.3/0.35 계단은 도중에 멈췄다. 멈춤은 풀렸지만 속도가 틀리다. 전제: 단 높이 0.3m에 디딤 0.35m 이하처럼 가파른 수직 단 계단이 맵에 있다. 단 0.25m에 디딤 0.28m인 계단에서는 달라지지 않는다. 수치는 같은 계산을 Unity 밖에서 흉내 낸 것이고 Unity에서 돌리지는 않았다.",
+            "failureScenario": "플레이어 값으로 단 높이 0.3m, 디딤 0.3m인 수직 단 계단을 +Z로 똑바로 내려간다. 한 틱 수평 이동이 0.1, 0.2, 0.1, 0.2로 되풀이되어 평균 7.5m/s(설정 5m/s)로 내려가고 한 틱 걸러 튄다. 단 0.3m, 디딤 0.35m면 0.1, 0.1, 0.15를 되풀이한다. 단 0.45m, 디딤 0.5m를 45도로 내려가면 Z 이동이 5틱마다 0.071m에서 0.217m로 튄다(7143c53은 0.134~0.153m).",
+            "evidence": "MoveSystem.cs:226 `float flatAvoidanceDistance = displacement.magnitude;`, :109-111 Slide 뒤에 TryMoveToGround, :255 `target = Slide(target, avoidance, ...)`, :357-361 `Mathf.Min(avoidanceDistance, flatAvoidanceDistance)`, :124 `displacement - avoidanceDirection * Mathf.Min(0f, ...)`"
+          },
+          {
+            "title": "벽에 겹친 채 걸으면 몸의 아래쪽이 겹친 깊이만큼 들려, 턱보다 높은 상자 안으로 들어가 뚫고 지나간다",
+            "file": "Project/Assets/Scripts/Systems/Movement/MoveSystem.cs",
+            "line": 194,
+            "category": "bug",
+            "severity": "low",
+            "confidence": "high",
+            "description": "이제 캡슐의 중심 자리는 원래 bodyShape로 구하고(194, 334줄) 캐스트에는 줄인 radius만 쓴다. 그래서 겹친 깊이 d만큼 캡슐의 맨 아래가 발 위 stepHeight에서 stepHeight + d로 올라가고, 머리도 d만큼 낮아진다. 윗면이 stepHeight보다 높고 stepHeight + d보다 낮은 장애물은 Slide가 찾지 못한다. 발이 그 안에 들어가면 땅 레이캐스트의 시작점(발 + stepHeight)도 장애물 안이라 윗면을 찾지 못하고 아래 바닥을 찾는다. 마지막 검사도 막지 못한다. 겹침이 SKIN_WIDTH보다 깊으면 limitRadius = clearRadius(86줄)이고, 얕아도 반지름 - SKIN_WIDTH라 같은 높이가 빠진다. 7143c53은 반지름을 줄인 몸으로 캡슐 자리를 다시 구해 맨 아래가 항상 stepHeight였고, 같은 상황에서 상자 앞에 멈췄다. 전제: 다른 장애물과 겹쳐 있어야 한다. 벽에 겹치게 배치된 시작 위치나, 마지막 검사가 받아들이는 0.02m 이하의 겹침이 여기에 든다. 0.02m 이하의 겹침이면 윗면이 발 위 0.45~0.47m인 장애물만 해당한다. 바닥과 상자는 다른 콜라이더다. 결과는 같은 계산을 Unity 밖에서 흉내 내 확인했고 Unity에서 돌리지는 않았다.",
+            "failureScenario": "플레이어 값으로 평평한 바닥에서 +X쪽 수직 벽에 0.1m 겹쳐 시작해 벽과 나란히 +Z로 걷는다. z=2~4에 벽까지 이어진 높이 0.5m 상자가 있다. 줄인 반지름은 약 0.5라 캡슐의 맨 아래가 0.55m다. 상자에 걸리지 않고 y=0인 채 상자 안으로 들어가 60틱 뒤 z=6.0까지 지나간다. 7143c53에서는 z=1.76에서 멈춘다. 겹침 0.3m면 높이 0.7m 상자도, 겹침 0.015m면 높이 0.46m 상자도 뚫는다.",
+            "evidence": "MoveSystem.cs:194-196 `GetObstacleCapsule(target, in bodyShape, ...)` + `CapsuleCast(bottom, top, radius, ...)`, :334-336 같은 방식, :82-94 limitRadius 검사, BodyShapeUtility.cs:26-28 `bottomHeight = stepHeight + bodyShape.radius`(원래 반지름), TerrainQueryUtility.cs:44-50 발 + upDistance에서 아래로 Raycast, 7143c53의 `clearShape.radius = FindClearRadius(...)`를 Slide에 넘기던 코드"
+          }
+        ]
+      }
+    ],
+    "failed": []
+  },
+  "workflowProgress": [
+    {
+      "type": "workflow_phase",
+      "index": 1,
+      "title": "Review"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 1,
+      "label": "diff-review:A1",
+      "phaseIndex": 1,
+      "phaseTitle": "Review",
+      "agentId": "aefaac40d22df31ab",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796231908974,
+      "queuedAt": 1796231908598,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "너는 Unity 6 3인칭 액션 RPG(QuietGrove) 코드의 리뷰어다. 저장소 루트는 현재 작업 디렉터리이고, 작업 트리는 커밋 f32778a과 같다.\n이번 리뷰는 커밋 7143c53에서 f32778a까지 바뀐 코드만 본다.\n배경:\n- 게임 로직은 고정 시간 간격 틱으로 돈다. 틱 길이는 Project Settings > Time > Fixed Timestep이다.\n- 엔티티는 번호 하나이고, 데이터는 모두 컴포넌트에 있다. EntityStorage가 컴포넌트 종류마다 ComponentArray<T> 하나를 둔다. 배열에 없으면 그 엔티티는 그 컴포넌트를 갖지 않은 것이다. 종류마다 어떤 컴포넌트를 갖는지는 Entities/EntityKinds에 모여 있다.\n- System은 필요한 컴포넌트 배열만 …",
+      "promptFramed": true,
+      "lastProgressAt": 1796232209273,
+      "tokens": 148194,
+      "toolCalls": 12,
+      "durationMs": 300298,
+      "resultPreview": "{\"filesRead\":[\"Project/Assets/Scripts/Systems/Movement/MoveSystem.cs\",\"Project/Assets/Scripts/Utilities/BodyShapeUtility.cs\",\"Project/Assets/Scripts/Utilities/TerrainQueryUtility.cs\",\"Project/Assets/Scripts/Core/World.Tick.cs\",\"Docs/Reviews/2026-12-03-move-fixes-second.json\"],\"findings\":[{\"title\":\"가파른 계단을 내려갈 때 누운 면에서 비켜선 거리가 이동 거리에 더해져, 설정 속도보다 최대 1.5배 빨라지고 울컥거린다\",\"file\":\"Project/Assets/Scripts/S…"
+    }
+  ],
+  "totalTokens": 148194,
+  "totalToolCalls": 12
+}

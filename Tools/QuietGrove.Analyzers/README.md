@@ -23,7 +23,7 @@ dotnet test Tools/QuietGrove.Analyzers.Tests
 
 ## 왜 만들었나
 
-- 처음에는 `.editorconfig`의 IDE 규칙과 ErrorProne.NET을 썼다. IDE 규칙은 IDE에서만 보이고 Unity Console에는 나오지 않아서, 규칙을 분석기로 옮기고 둘을 지웠다(`04bae22a`).
+- 이 분석기는 이전 프로젝트(TopView, https://github.com/To-steak/TopView-Game)에서 만들었다. 거기서 처음에는 `.editorconfig`의 IDE 규칙과 ErrorProne.NET을 썼다. IDE 규칙은 IDE에서만 보이고 Unity Console에는 나오지 않아서, 규칙을 분석기로 옮기고 둘을 지웠다(그 저장소의 커밋 `04bae22a`).
 - 규칙 문서(`conventions.md`)에는 규칙의 ID와 이유만 두고, 무엇에 경고하고 무엇을 통과시키는지는 예시 문서가 정한다.
   - 이유: 문서로만 둔 규칙은 지켜졌는지 사람이 읽어서 확인해야 한다. 분석기로 막으면 컴파일할 때마다 확인된다.
 

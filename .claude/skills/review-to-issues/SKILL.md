@@ -33,7 +33,7 @@ description: QuietGrove 코드를 리뷰하고, 지적마다 테스트나 사용
 }
 ```
 
-- 바뀐 파일은 `git diff --name-only --diff-filter=AMR <base> <commit> -- Project/Assets/Scripts`로 구하고(지운 파일은 읽을 수 없어 뺀다), 크기는 `git diff --stat`으로 본다. 테스트(`Tests/`)와 에디터 도구(`Editor/`)는 넣지 않는다. 생성 코드(`Core/PlayerActions.cs`)도 넣지 않는다.
+- 바뀐 파일은 `git diff --name-only --diff-filter=AMR <base> <commit> -- Project/Assets/Scripts`로 구하고(지운 파일은 읽을 수 없어 뺀다), 크기는 `git diff --stat`으로 본다. 테스트(`Tests/`)와 에디터 도구(`Editor/`)는 넣지 않는다. 생성 코드(`Core/InputActions.cs`)도 넣지 않는다.
 - 바뀐 파일을 개념 폴더(Systems의 하위 폴더, Utilities, Core, Presentation, UserInterface 등)로 묶어 영역을 만든다. 바뀐 줄이 1,000줄 안팎이 될 때마다 영역을 하나씩 나눈다. diff가 작으면 영역 하나로 둔다.
 - 바뀐 파일이 없으면 리뷰하지 않고 알린다.
 
@@ -44,7 +44,7 @@ description: QuietGrove 코드를 리뷰하고, 지적마다 테스트나 사용
 두 도구 모두:
 - 리뷰할 파일(스크립트 루트 아래)에 커밋하지 않은 변경이 있으면, 리뷰 결과의 줄 번호가 커밋과 어긋나므로 사용자에게 알리고 멈춘다. 문서처럼 리뷰하지 않는 파일의 변경은 상관없다.
 - 실행 전에 다음을 보여 주고 확인받는다. 워크플로는 비용이 커서 이 확인은 생략하지 않는다.
-  - 쓰는 도구와 범위. 예: `도구: diff 리뷰 (diff-review.workflow.js), base a16a4b78 → commit ea33aa58`. diff 리뷰라면 "폴더 전체를 보려면 '전체 리뷰'라고 말해 달라"를 덧붙인다.
+  - 쓰는 도구와 범위. 예: `도구: diff 리뷰 (diff-review.workflow.js), base <짧은 해시> → commit <짧은 해시>`. diff 리뷰라면 "폴더 전체를 보려면 '전체 리뷰'라고 말해 달라"를 덧붙인다.
   - `args`
   - 리뷰 결과 파일 이름(`Docs/Reviews/날짜-주제.json`)
   - 이유: 도구를 따로 묻지 않고 기본(diff 리뷰)으로 정하는 대신, 실행 전에 어느 도구로 도는지 보이게 해서 비용을 쓰기 전에 바꿀 수 있게 한다.
@@ -70,9 +70,10 @@ description: QuietGrove 코드를 리뷰하고, 지적마다 테스트나 사용
 
 지적의 `failureScenario`를 재현하는 테스트를 쓴다. 규칙은 `.claude/rules/architecture.md`의 `Tests/EditMode/`, `Tests/PlayMode/` 항목을 따른다.
 
-- **System 하나로 드러나면 EditMode** (`Project/Assets/Scripts/Tests/EditMode/`): 필요한 칸만 채운 `EntityStorage`와 큐를 만들어 `Tick`을 부른다. 클래스 이름은 `<System 이름>Tests`.
+- **System 하나로 드러나면 EditMode** (`Project/Assets/Scripts/Tests/EditMode/`): 필요한 컴포넌트 배열(`ComponentArray<T>`)과 요청 큐만 만들어 `Tick`을 부른다. 클래스 이름은 `<System 이름>Tests`.
 - **World의 호출 순서, 씬(지형, NavMesh)에 달리면 PlayMode** (`Project/Assets/Scripts/Tests/PlayMode/`): `WorldTestScene`으로 씬을 불러와 상황을 만들고 `world.Tick()`을 직접 부른다. World의 private 데이터는 `WorldTestScene`의 접근자로, 거기 없는 값은 `PrivateFieldAccess`로 읽고 쓴다. 게임 코드에 테스트용 통로를 더하지 않는다.
-- **표시(ViewSystem, UI View, Presenter)에 달리면 PlayMode에서 대상 하나 단위로**: 필요한 참조만 붙인 View를 테스트가 만들고 `Present`나 표시 메서드를 부른다. private 직렬화 필드는 `PrivateFieldAccess`로 채운다. 클래스 이름은 `<대상 이름>Tests`.
+  - `WorldTestScene`과 `PrivateFieldAccess`는 테스트 도우미다. `Tests/PlayMode/`에 아직 없으면 처음 필요할 때 거기에 만들고, 판정 커밋에 함께 넣는다.
+- **표시(ViewSystem, UI View, Presenter)에 달리면 PlayMode에서 대상 하나 단위로**: 필요한 참조만 붙인 View를 테스트가 만들고 ViewSystem의 `Render`나 UI의 표시 메서드를 부른다. private 직렬화 필드는 `PrivateFieldAccess`로 채운다. 클래스 이름은 `<대상 이름>Tests`.
 - 확인 줄에는 무엇이 틀렸는지 알 수 있는 메시지를 단다. 이 메시지가 이슈의 증거로 들어간다.
 - 정상 동작을 지키는 대조 테스트를 함께 쓰면, 테스트가 버그만 골라 잡는지 보인다.
 
@@ -141,4 +142,4 @@ python Tools/ReviewIssues/review_issue.py --review ... --finding <번호> --verd
 - 리뷰 원본 경로와 지적 수, 판정 커밋과 지우기 커밋(함께 푸시된 다른 커밋이 있으면 그것도)
 - 판정별 이슈 수와, 열어 둔 이슈(`reproduced`)의 번호, 제목, 증거가 된 테스트
 - `not-reproduced`로 닫은 이슈와 지운 테스트
-- `reproduced` 테스트는 고칠 때까지 실패한 채 남는다. 고칠 때는 main에서 `fix/issue-<번호>` 브랜치를 만들어 `Fixes #번호`로 커밋한다고 알린다(리뷰 브랜치가 main에 머지된 뒤).
+- `reproduced` 테스트는 고칠 때까지 실패한 채 남는다. 고칠 때는 그 기능을 만든 브랜치에서 이슈마다 `Fixes #번호`로 커밋한다고 알린다(이미 main에 머지됐으면 main에서 만든 `fix/issue-<번호>` 브랜치에서).

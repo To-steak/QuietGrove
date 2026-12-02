@@ -1,0 +1,76 @@
+using QuietGrove.Commands;
+using QuietGrove.Components;
+using QuietGrove.Entities;
+using QuietGrove.Presentation.ViewContexts;
+using UnityEngine;
+using UnityEngine.Serialization;
+
+namespace QuietGrove.Core
+{
+    /// <summary>
+    /// 게임에 필요한 데이터를 들고 System과 ViewSystem을 정해진 순서로 부른다. 데이터는 모두 이 파일에 둔다.
+    /// </summary>
+    public partial class World : MonoBehaviour
+    {
+        [Header("Terrain")]
+        [FormerlySerializedAs("_terrainQuery")]
+        [SerializeField] private TerrainLayerSingletonComponent _terrainLayer;
+        [Header("Input")]
+        [SerializeField] private Transform _cameraTransform;
+        private readonly EntityStorage _storage = new EntityStorage();
+        private readonly ViewContext _viewContext = new ViewContext();
+        private InputActions _inputActions;
+        private MoveCommand _moveCommand;
+
+        private void Start()
+        {
+            if (!HasRequiredReferences())
+            {
+                return;
+            }
+
+            _inputActions = new InputActions();
+            _inputActions.General.Enable();
+            CreatePlayers();
+            App.Instance.Register(this);
+        }
+
+        private void OnDestroy()
+        {
+            if (App.Instance != null)
+            {
+                App.Instance.Unregister(this);
+            }
+
+            // 필요한 참조가 비어 시작하지 않았으면 만들어지지 않았다
+            if (_inputActions != null)
+            {
+                _inputActions.General.Disable();
+                _inputActions.Dispose();
+            }
+        }
+
+        private bool HasRequiredReferences()
+        {
+            if (App.Instance == null)
+            {
+                Debug.LogError("App이 없어 World를 시작하지 않는다", this);
+                return false;
+            }
+
+            if (_cameraTransform == null)
+            {
+                Debug.LogError("World의 Camera Transform이 비어 있어 시작하지 않는다", this);
+                return false;
+            }
+
+            if (_terrainLayer.layers == 0)
+            {
+                Debug.LogError("World의 Terrain Layer가 비어 있어 시작하지 않는다", this);
+                return false;
+            }
+
+            return true;
+        }
+    }
+}

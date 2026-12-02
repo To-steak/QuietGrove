@@ -43,8 +43,8 @@ VERDICTS = {
     'not-checked': {'test_status': None, 'close_reason': 'not planned'},
     'fixed-without-test': {'test_status': None, 'close_reason': 'completed'},
 }
-# 지적 객체만 가진 칸. 원본에서 지적이 시작하는 줄을 찾을 때 쓴다
-FINDING_FIRST_FIELD = re.compile(r'\s*"file": ')
+# 지적 객체만 가진 칸. 원본에서 지적의 자리를 찾을 때 쓴다. 지적 안에서 몇 번째 칸인지는 원본마다 다르다
+FINDING_FILE_FIELD = re.compile(r'\s*"file": ')
 # 이슈 본문의 출처와 관련 지적에서 원본 경로와 지적 번호를 읽는다
 SOURCE_PATTERN = re.compile(r'### 출처\s+`([^`]+)` \[?지적 (\d+)')
 RELATED_PATTERN = re.compile(r'### 관련 지적\s+([^\n]*)')
@@ -96,7 +96,8 @@ def check_pushed(commit, what):
 def locate_test(test_commit, test):
     """판정 커밋에서 테스트 메서드가 있는 파일과 줄(1부터)을 찾아 (경로, 줄)로 돌려준다.
     테스트 이름은 '네임스페이스.클래스.메서드 (모드)' 꼴이다. 파일이나 메서드를 하나로 찾지 못하면 멈춘다."""
-    name = test.split(' (')[0]
+    # 인자에 든 점(0.2f)을 클래스와 메서드의 구분자로 읽지 않게, 인자를 먼저 뗀다
+    name = test.split('(')[0].strip()
     parts = name.split('.')
     if len(parts) < 2:
         sys.exit('테스트 이름 %s에서 클래스와 메서드를 읽지 못했다. 결과 파일의 fullName을 준다.' % test)
@@ -117,14 +118,17 @@ def locate_test(test_commit, test):
 
 def find_finding_ranges(review_path, count):
     """원본 파일에서 지적마다 그 객체가 차지하는 줄 범위(1부터, 처음과 끝)를 지적 순서대로 돌려준다.
-    "file" 줄의 바로 위 { 줄부터, 그 줄과 들여쓰기가 같은 } 줄까지를 한 지적으로 본다."""
+    "file" 줄을 감싼 { 줄(위로 가며 처음 만나는, 들여쓰기가 더 얕은 줄)부터, 그 줄과 들여쓰기가 같은 } 줄까지를 한 지적으로 본다."""
     with open(review_path, encoding='utf-8') as review_file:
         lines = review_file.read().splitlines()
     ranges = []
     for index, line in enumerate(lines):
-        if not FINDING_FIRST_FIELD.match(line):
+        if not FINDING_FILE_FIELD.match(line):
             continue
+        field_indent = len(line) - len(line.lstrip())
         start = index - 1
+        while len(lines[start]) - len(lines[start].lstrip()) >= field_indent:
+            start -= 1
         indent = len(lines[start]) - len(lines[start].lstrip())
         end = start + 1
         while end < len(lines) and not (lines[end].lstrip().startswith('}') and len(lines[end]) - len(lines[end].lstrip()) == indent):

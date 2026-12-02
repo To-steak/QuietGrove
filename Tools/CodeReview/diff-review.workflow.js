@@ -46,8 +46,8 @@ const FINDINGS_SCHEMA = {
           severity: {
             type: 'string',
             enum: ['high', 'medium', 'low'],
-            description: 'high: 판이 진행되지 않거나 결과(승패, 점수)가 틀린다. '
-              + 'medium: 플레이어가 알아챌 만큼 동작이나 표시가 틀리지만 판은 계속된다. '
+            description: 'high: 게임을 더 진행할 수 없거나(멈춤, 끼임, 땅 밖으로 떨어짐), 저장되는 캐릭터 상태나 진행 상황이 틀린다. '
+              + 'medium: 플레이어가 알아챌 만큼 동작이나 표시가 틀리지만 게임은 계속된다. '
               + 'low: 특정 설정이나 드문 상황에서만 보이고, 알아채기 어렵다.',
           },
           confidence: {
@@ -72,12 +72,12 @@ const FINDINGS_SCHEMA = {
 }
 
 const COMMON = `
-너는 Unity 6 3인칭 슈팅 게임(QuietGrove) 코드의 리뷰어다. 저장소 루트는 현재 작업 디렉터리이고, 작업 트리는 커밋 ${args.commit}과 같다.
+너는 Unity 6 3인칭 액션 RPG(QuietGrove) 코드의 리뷰어다. 저장소 루트는 현재 작업 디렉터리이고, 작업 트리는 커밋 ${args.commit}과 같다.
 이번 리뷰는 커밋 ${args.base}에서 ${args.commit}까지 바뀐 코드만 본다.
 배경:
 - 게임 로직은 고정 시간 간격 틱으로 돈다. 틱 길이는 Project Settings > Time > Fixed Timestep이다.
-- 엔티티는 공유 저장소 EntityStorage에 있다. 칸 하나 = Entity struct 하나(AoS), 컴포넌트 필드 + mask(ComponentMask) + generation. mask None = 빈 칸. 종류별 마스크 상수는 Entities/EntityArchetype에 있다.
-- System은 처리하는 마스크와 읽고 쓰는 컴포넌트를 storage 인자의 문서 주석에 적는다.
+- 엔티티는 번호 하나이고, 데이터는 모두 컴포넌트에 있다. EntityStorage가 컴포넌트 종류마다 ComponentArray<T> 하나를 둔다. 배열에 없으면 그 엔티티는 그 컴포넌트를 갖지 않은 것이다. 종류마다 어떤 컴포넌트를 갖는지는 Entities/EntityKinds에 모여 있다.
+- System은 필요한 컴포넌트 배열만 인자로 받고, 그 컴포넌트를 모두 가진 엔티티만 처리한다. 읽기만 하는 배열은 IReadOnlyComponentArray<T>로 받고, 읽는지 바꾸는지를 인자마다 문서 주석에 적는다.
 - 데이터는 컴포넌트 → 그것을 읽고 쓰는 System(과 Utility) → World의 호출 순서(Core/World*.cs)로 이어진다. 표시는 World가 넘기는 데이터 → ViewSystem, Presenter로 이어진다.
 - 프로젝트 규칙은 .claude/rules/에 있다. 규칙 위반은 category: rule로 낮은 우선순위로만 적는다.
 ${args.context ? '\n이번 리뷰의 상황:\n' + args.context + '\n' : ''}
@@ -85,7 +85,7 @@ ${args.context ? '\n이번 리뷰의 상황:\n' + args.context + '\n' : ''}
 1. 맡은 파일의 diff를 \`git diff ${args.base} ${args.commit} -- <파일>\`로 본다.
 2. 바뀐 심볼과 그것을 쓰는 곳을 참조 도구로 본다: \`dotnet run --no-build --project Tools/ReviewReferences -- diff --base ${args.base} --commit ${args.commit} --files <맡은 파일...>\`
 3. 맡은 파일을 끝까지 읽는다.
-4. 바뀐 코드가 정의하거나 읽고 쓰는 것(컴포넌트 필드, 마스크, Request, Record, Command, Utility 함수, View 표시 메서드)마다, 그것을 쓰는 곳을 따라 읽는다. 2의 결과에 없는 것(바뀐 줄이 새로 읽고 쓰는 것)은 그 줄과 이름으로 \`dotnet run --no-build --project Tools/ReviewReferences -- refs --at <경로>:<줄> --name <이름>\`을 부른다. 따라간 곳이 또 다른 것에 넘기면, 참조의 member.at과 member.name을 refs에 넣어 한 단계씩 계속 따라간다. System은 World의 호출 순서까지 확인한다. 바뀐 것과 관계없는 코드는 읽지 않는다.
+4. 바뀐 코드가 정의하거나 읽고 쓰는 것(컴포넌트 필드, Request, Record, Command, Utility 함수, View 표시 메서드)마다, 그것을 쓰는 곳을 따라 읽는다. 2의 결과에 없는 것(바뀐 줄이 새로 읽고 쓰는 것)은 그 줄과 이름으로 \`dotnet run --no-build --project Tools/ReviewReferences -- refs --at <경로>:<줄> --name <이름>\`을 부른다. 따라간 곳이 또 다른 것에 넘기면, 참조의 member.at과 member.name을 refs에 넣어 한 단계씩 계속 따라간다. System은 World의 호출 순서까지 확인한다. 바뀐 것과 관계없는 코드는 읽지 않는다.
 
 엄격한 지침:
 - 리뷰에는 다음을 쓴다.
