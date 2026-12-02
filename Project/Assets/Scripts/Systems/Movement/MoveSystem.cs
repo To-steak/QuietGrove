@@ -99,7 +99,7 @@ namespace QuietGrove.Systems
             position.current = target;
         }
 
-        // 이번 틱에 설 자리를 찾는다. 비켜서다 출발한 자리보다 뒤로 밀리면 앞뒤로 떨므로, 벽과 나란한 쪽으로만 다시 움직인다
+        // 이번 틱에 설 자리를 찾는다. 비켜서다 출발한 자리보다 뒤로 밀리거나 벽에서 멀어지면 떨거나 튀므로, 벽과 나란한 쪽으로만 다시 움직인다
         private static bool TryFindTarget(
             Vector3 start,
             Vector3 displacement,
@@ -115,22 +115,30 @@ namespace QuietGrove.Systems
                 return false;
             }
 
-            if (Vector3.Dot(target - start, displacement) >= 0f)
+            Vector3 avoidance = target - slideTarget;
+            Vector3 avoidanceDirection = new Vector3(avoidance.x, 0f, avoidance.z).normalized;
+            bool isForward = Vector3.Dot(target - start, displacement) >= 0f;
+            if (isForward && Vector3.Dot(target - start, avoidanceDirection) <= SKIN_WIDTH)
             {
                 return true;
             }
 
-            Vector3 avoidance = target - slideTarget;
-            Vector3 avoidanceDirection = new Vector3(avoidance.x, 0f, avoidance.z).normalized;
             Vector3 parallelDisplacement = displacement - avoidanceDirection * Mathf.Min(0f, Vector3.Dot(displacement, avoidanceDirection));
             if (parallelDisplacement.sqrMagnitude < MINIMUM_DISTANCE * MINIMUM_DISTANCE)
             {
-                return false;
+                return isForward;
             }
 
-            target = Slide(start, parallelDisplacement, in bodyShape, in walkableGround, in terrainLayer);
-            return TryMoveToGround(parallelDisplacement, in bodyShape, in walkableGround, in terrainLayer, ref target)
-                && Vector3.Dot(target - start, displacement) >= 0f;
+            Vector3 parallelTarget = Slide(start, parallelDisplacement, in bodyShape, in walkableGround, in terrainLayer);
+            if (TryMoveToGround(parallelDisplacement, in bodyShape, in walkableGround, in terrainLayer, ref parallelTarget)
+                && Vector3.Dot(parallelTarget - start, displacement) >= 0f)
+            {
+                target = parallelTarget;
+                return true;
+            }
+
+            // 나란히 갈 자리가 없으면, 뒤로 밀리지 않는 한 처음에 찾은 자리로 간다
+            return isForward;
         }
 
         // 장애물과 겹치지 않는 가장 큰 반지름. 몸의 중심까지 겹쳐 있으면 원래 반지름을 그대로 돌려준다
