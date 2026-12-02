@@ -57,7 +57,7 @@ dotnet run --no-build --project Tools/ReviewReferences -- refs --at <경로>:<�
 | `type` | 타입 이름으로 쓴다 |
 
 - 쓰기와 복사본 판정은 컴포넌트 지도와 같은 코드다. 컴포넌트 지도는 복사본 쓰기를 세지 않지만, 이 도구는 `copyWrite`로 낸다. 이유: 저장된 값을 바꾸려다 복사본에 쓰는 것은 리뷰가 찾을 버그의 단서다.
-- `through`: 인터페이스 멤버나 base 멤버를 거쳐 닿은 참조면 그 멤버다. 예: `ISystem.Run`으로 부른 곳은 `DamageSystem.Run`의 참조로 나오고 `through`가 `ISystem.Run`이다.
+- `through`: 인터페이스 멤버나 base 멤버를 거쳐 닿은 참조면 그 멤버다. 예: `IReadOnlyComponentArray<T>.TryGetIndex`로 부른 곳은 `ComponentArray<T>.TryGetIndex`의 참조로 나오고 `through`가 `IReadOnlyComponentArray<T>.TryGetIndex`다.
 
 ## 한계
 

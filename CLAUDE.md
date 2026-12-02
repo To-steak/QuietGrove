@@ -9,7 +9,7 @@
 - 어셈블리·네임스페이스 접두사: `QuietGrove`
 - 분석기 경고 코드 접두사: `QG` (`QG0001`)
 - Fixed Timestep: 0.02초 (50Hz)
-- 외부 에셋(환경, 캐릭터, 몬스터, 총 등)은 `Project/Assets/Local Assets/`에 두고 git이 무시한다. 저장소가 공개라 재배포할 수 없는 에셋을 올리지 않는다.
+- 외부 에셋(환경, 캐릭터, 몬스터 등)은 `Project/Assets/Local Assets/`에 두고 git이 무시한다. 저장소가 공개라 재배포할 수 없는 에셋을 올리지 않는다.
 - 외부 패키지 참조: DOTween(무료판)이 `Assets/Plugins/Demigiant/DOTween/`에 있고, 모듈 어셈블리 이름은 `DOTween.Modules`다. 어느 프로젝트 어셈블리가 무엇을 참조하는지는 어셈블리를 만들 때 여기에 적는다.
   - `QuietGrove.Presentation`: `DOTween.Modules`
   - `QuietGrove.UserInterface`: `UnityEngine.UI`, `Unity.TextMeshPro`, `DOTween.Modules`
@@ -102,7 +102,7 @@ Claude는 코드, 도구, 기록, 문서를 쓰고, ArtCraft로 영상과 이미
   - 도구를 고치기 전에 그 도구 폴더의 `README.md`를 읽는다. 함께 바꿔야 하는 파일이 거기 있다.
 - 공용 설정: `.claude/settings.json`. 예외 없이 지킬 규칙은 문서가 아니라 여기의 권한 규칙으로 막는다. 지금은 `.meta`·씬·프리팹·에셋 편집을 막고(`deny`), 커밋과 푸시는 매번 사용자에게 묻는다(`ask`).
   - 이유: CLAUDE.md는 안내라서 Claude가 놓칠 수 있다. 권한 규칙은 Claude의 판단과 상관없이 적용된다.
-- 컴포넌트 지도 도구: `Tools/ComponentMap/`. 컴포넌트마다 읽고, 쓰고, 넘기는 코드를 폴더별 표로 낸다. 결과 표는 `Docs/ComponentMap/`에 둔다.
+- 컴포넌트 지도 도구: `Tools/ComponentMap/`. 컴포넌트의 필드마다 누가 넣고, 누가 읽고, 게임 중에 바뀌는지를 판정해 표로 낸다. 결과 표는 `Docs/ComponentMap/`에 둔다.
   - 이유: 분석기와 같이 .NET 프로그램으로 빌드해야 해서 `Assets` 밖에 둔다.
 - 기록: 리뷰 결과, 도구 측정처럼 이슈와 커밋이 근거로 가리키는 기록은 `Docs/` 아래에 둔다.
   - 이유: 이슈, 커밋, 테스트가 무엇을 근거로 했는지 저장소에서 따라갈 수 있어야 한다. 대화나 임시 폴더에만 있으면 사라진다.
