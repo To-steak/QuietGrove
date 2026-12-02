@@ -96,7 +96,8 @@ def check_pushed(commit, what):
 def locate_test(test_commit, test):
     """판정 커밋에서 테스트 메서드가 있는 파일과 줄(1부터)을 찾아 (경로, 줄)로 돌려준다.
     테스트 이름은 '네임스페이스.클래스.메서드 (모드)' 꼴이다. 파일이나 메서드를 하나로 찾지 못하면 멈춘다."""
-    name = test.split(' (')[0]
+    # 인자에 든 점(0.2f)을 클래스와 메서드의 구분자로 읽지 않게, 인자를 먼저 뗀다
+    name = test.split('(')[0].strip()
     parts = name.split('.')
     if len(parts) < 2:
         sys.exit('테스트 이름 %s에서 클래스와 메서드를 읽지 못했다. 결과 파일의 fullName을 준다.' % test)
