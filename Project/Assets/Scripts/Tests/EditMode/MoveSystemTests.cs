@@ -1343,6 +1343,92 @@ namespace QuietGrove.Tests.EditMode
         }
 
         /// <summary>
+        /// 몸 지름보다 좁은 깊은 틈은 어느 각도로 걸어도 발 높이를 지키며 건너가고, 틈 위에서 멈춰도 그대로 선다.
+        /// </summary>
+        /// <param name="width">틈의 폭 (m)</param>
+        /// <param name="angleDegrees">틈을 똑바로 건너는 방향에서 튼 각도 (도)</param>
+        [Test]
+        public void CrossesNarrowPit(
+            [Values(0.2f, 0.4f, 0.6f, 0.9f, 1.1f, 1.18f)] float width,
+            [Values(0f, 11f, 30f, 45f)] float angleDegrees)
+        {
+            UsePlayerBody();
+            CreateClosedPit(width);
+            Vector3 direction = Quaternion.Euler(0f, angleDegrees, 0f) * Vector3.right;
+            PlaceAt(new Vector3(1.5f, 0f, 0f));
+
+            float lowestHeight = 0f;
+            for (int tickIndex = 0; tickIndex < 40; tickIndex++)
+            {
+                Tick(direction, 1);
+                Vector3 walkedOffset = Offset();
+                Tick(Vector3.zero, 10);
+                lowestHeight = Mathf.Min(lowestHeight, Offset().y);
+                Assert.That(Vector3.Distance(Offset(), walkedOffset), Is.LessThan(TOLERANCE), "틈 위에서 멈췄는데 움직였다");
+            }
+
+            Assert.That(lowestHeight, Is.GreaterThan(-TOLERANCE), "틈으로 내려갔다");
+            Assert.That(Offset().x, Is.GreaterThan(2f + width), "틈을 건너지 못했다");
+        }
+
+        /// <summary>
+        /// 위에서 떨어져도 좁은 틈에 빠지지 않고 윗면 높이에 선다.
+        /// </summary>
+        /// <param name="width">틈의 폭 (m)</param>
+        /// <param name="height">떨어지기 시작하는 높이 (m)</param>
+        [Test]
+        public void LandsOnNarrowPit([Values(0.4f, 0.9f, 1.1f)] float width, [Values(0.3f, 3f, 30f)] float height)
+        {
+            UsePlayerBody();
+            CreateClosedPit(width);
+            PlaceAt(new Vector3(2f + width * 0.5f, height, 0f));
+
+            Tick(Vector3.zero, 200);
+
+            Assert.That(Offset().y, Is.EqualTo(0f).Within(TOLERANCE), "좁은 틈으로 떨어졌다");
+            Assert.That(_storage.falls.values[0].speed, Is.EqualTo(0f));
+        }
+
+        /// <summary>
+        /// 몸이 들어가는 넓은 틈에는 바닥까지 떨어진다.
+        /// </summary>
+        /// <param name="width">틈의 폭 (m)</param>
+        [TestCase(1.5f)]
+        [TestCase(2f)]
+        public void FallsIntoWidePit(float width)
+        {
+            UsePlayerBody();
+            CreateClosedPit(width);
+            PlaceAt(new Vector3(2f + width * 0.5f, 0f, 0f));
+
+            Tick(Vector3.zero, 100);
+
+            Assert.That(Offset().y, Is.EqualTo(-3f).Within(TOLERANCE), "넓은 틈의 바닥까지 떨어지지 않았다");
+        }
+
+        /// <summary>
+        /// 안쪽으로 꺾인 낭떠러지 모서리는 대각선 양쪽에 땅이 있어도 좁은 틈으로 보지 않아, 윗면 높이에 서지 않는다.
+        /// </summary>
+        /// <param name="overDistance">두 모서리에서 각각 떨어진 거리 (m)</param>
+        /// <param name="rotationDegrees">지형을 돌린 각도 (도)</param>
+        [Test]
+        public void DoesNotStandOverInnerCliffCorner(
+            [Values(0.05f, 0.1f, 0.2f, 0.3f, 0.45f, 0.6f)] float overDistance,
+            [Values(0f, 10f, 22.5f, 45f)] float rotationDegrees)
+        {
+            UsePlayerBody();
+            Quaternion rotation = Quaternion.Euler(0f, rotationDegrees, 0f);
+            CreateBox(rotation * new Vector3(-10f, -5f, 0f), new Vector3(20f, 10f, 40f), rotation);
+            CreateBox(rotation * new Vector3(10f, -5f, -10f), new Vector3(20f, 10f, 20f), rotation);
+            CreateBox(new Vector3(0f, -3.5f, 0f), new Vector3(60f, 1f, 60f), Quaternion.identity);
+            PlaceAt(rotation * new Vector3(overDistance, 0f, overDistance));
+
+            Tick(Vector3.zero, 150);
+
+            Assert.That(Offset().y, Is.LessThan(-0.3f), "안쪽 모서리에서 윗면 높이의 공중에 섰다");
+        }
+
+        /// <summary>
         /// 가파른 비탈의 맨 위쪽 면에 발이 닿은 채 놓여도 아래 땅까지 미끄러져 내려온다.
         /// </summary>
         /// <param name="slopeDegrees">비탈의 기울기 (도)</param>

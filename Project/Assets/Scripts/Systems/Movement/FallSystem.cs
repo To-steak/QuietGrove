@@ -14,6 +14,8 @@ namespace QuietGrove.Systems
         private const int MAXIMUM_SLIDE_HALVINGS = 5;
         // 몸이 모서리에 먼저 닿아도 땅까지 남은 거리가 이보다 짧으면 선 것으로 본다 (m)
         private const float LANDING_TOLERANCE = 0.001f;
+        // 좁은 틈인지 볼 때 180도를 나누는 방향의 수. 방향마다 양쪽을 본다
+        private const int SIDE_DIRECTION_COUNT = 8;
 
         /// <summary>
         /// 위치, 떨어지기와 그 설정, 몸 모양, 걸을 수 있는 땅 설정을 모두 가진 엔티티를 떨어뜨린다.
@@ -87,6 +89,15 @@ namespace QuietGrove.Systems
                 return;
             }
 
+            // 발밑이 몸보다 좁은 틈이면 양쪽 땅에 걸쳐 선다. 빠지면 모서리에 걸려 나오지 못한다
+            if (TryFindGroundOnBothSides(
+                    position.current, distance + ObstacleQueryUtility.SKIN_WIDTH, bodyShape.radius, in walkableGround, in terrainLayer, out float groundHeight))
+            {
+                position.current.y = Mathf.Min(position.current.y, groundHeight);
+                fall.speed = 0f;
+                return;
+            }
+
             float fallDistance = Mathf.Min(distance, groundDistance);
             float clearDistance = hasObstacle
                 ? Mathf.Clamp(hit.distance - ObstacleQueryUtility.SKIN_WIDTH, 0f, Mathf.Max(0f, fallDistance))
@@ -105,6 +116,127 @@ namespace QuietGrove.Systems
             {
                 fall.speed = 0f;
             }
+        }
+
+        // 턱 높이 안에 땅이 없을 때, 몸 지름 안에서 마주 보는 양쪽에 걸을 수 있는 땅이 있는지 찾는다.
+        // groundHeight는 둘 가운데 높은 쪽의 높이다
+        private static bool TryFindGroundOnBothSides(
+            Vector3 position,
+            float fallDistance,
+            float radius,
+            in WalkableGroundSettingComponent walkableGround,
+            in TerrainLayerSingletonComponent terrainLayer,
+            out float groundHeight)
+        {
+            groundHeight = 0f;
+            float searchDistance = radius * 2f + TerrainQueryUtility.GROUND_SEARCH_INTERVAL * 2f;
+            float downDistance = walkableGround.stepHeight + fallDistance;
+
+            // 주위가 비어 있으면 훑지 않는다. 높은 곳에서 떨어지는 동안의 질의를 줄인다
+            Vector3 halfExtents = new Vector3(searchDistance, (walkableGround.stepHeight + downDistance) * 0.5f, searchDistance);
+            Vector3 center = position + Vector3.up * ((walkableGround.stepHeight - downDistance) * 0.5f);
+            if (!Physics.CheckBox(center, halfExtents, Quaternion.identity, terrainLayer.layers, QueryTriggerInteraction.Ignore)
+                || TerrainQueryUtility.TryFindGround(position, ObstacleQueryUtility.SKIN_WIDTH, walkableGround.stepHeight, in terrainLayer, out _))
+            {
+                return false;
+            }
+
+            for (int directionIndex = 0; directionIndex < SIDE_DIRECTION_COUNT; directionIndex++)
+            {
+                Vector3 direction = Quaternion.Euler(0f, 180f / SIDE_DIRECTION_COUNT * directionIndex, 0f) * Vector3.forward;
+                if (!TryFindSideGrounds(position, direction, searchDistance, downDistance, in walkableGround, in terrainLayer, out groundHeight)
+                    || groundHeight < position.y - fallDistance)
+                {
+                    continue;
+                }
+
+                // 설 높이에서 봐도 발밑이 턱보다 깊어야 한다. 아니면 내려가는 계단이다
+                Vector3 groundPosition = new Vector3(position.x, groundHeight, position.z);
+                if (TryFindGroundWithinStep(groundPosition, in walkableGround, in terrainLayer))
+                {
+                    continue;
+                }
+
+                // 틈을 따라 앞뒤로 옮겨도 좁아야 한다. 한쪽이 넓어지면 낭떠러지의 안쪽 모서리라 몸이 걸리지 않는다
+                Vector3 offset = Vector3.Cross(Vector3.up, direction) * (searchDistance * 0.5f + TerrainQueryUtility.GROUND_SEARCH_INTERVAL);
+                if (IsNarrow(groundPosition + offset, direction, searchDistance, in walkableGround, in terrainLayer)
+                    && IsNarrow(groundPosition - offset, direction, searchDistance, in walkableGround, in terrainLayer))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // 발밑에 땅이 있거나, 마주 보는 양쪽에 걸을 수 있는 땅이 있는지 확인한다
+        private static bool IsNarrow(
+            Vector3 position,
+            Vector3 direction,
+            float searchDistance,
+            in WalkableGroundSettingComponent walkableGround,
+            in TerrainLayerSingletonComponent terrainLayer)
+        {
+            return TryFindGroundWithinStep(position, in walkableGround, in terrainLayer)
+                || TryFindSideGrounds(position, direction, searchDistance, walkableGround.stepHeight, in walkableGround, in terrainLayer, out _);
+        }
+
+        private static bool TryFindGroundWithinStep(
+            Vector3 position,
+            in WalkableGroundSettingComponent walkableGround,
+            in TerrainLayerSingletonComponent terrainLayer)
+        {
+            return TerrainQueryUtility.TryFindGround(
+                position, walkableGround.stepHeight, walkableGround.stepHeight + ObstacleQueryUtility.SKIN_WIDTH, in terrainLayer, out _);
+        }
+
+        // 한 방향과 그 반대쪽에서 걸을 수 있는 땅을 찾는다. 둘의 거리를 더해 searchDistance 안이고, 높이 차이가 턱 높이 안이어야 한다
+        private static bool TryFindSideGrounds(
+            Vector3 position,
+            Vector3 direction,
+            float searchDistance,
+            float downDistance,
+            in WalkableGroundSettingComponent walkableGround,
+            in TerrainLayerSingletonComponent terrainLayer,
+            out float groundHeight)
+        {
+            groundHeight = 0f;
+            if (!TryFindSideGround(
+                    position, direction, searchDistance, downDistance, in walkableGround, in terrainLayer, out float distance, out float height)
+                || !TryFindSideGround(
+                    position, -direction, searchDistance - distance, downDistance, in walkableGround, in terrainLayer, out _, out float oppositeHeight))
+            {
+                return false;
+            }
+
+            groundHeight = Mathf.Max(height, oppositeHeight);
+            return Mathf.Abs(height - oppositeHeight) <= walkableGround.stepHeight;
+        }
+
+        // 한 방향으로 훑어 가장 가까운 걸을 수 있는 땅의 수평 거리와 높이를 찾는다
+        private static bool TryFindSideGround(
+            Vector3 position,
+            Vector3 direction,
+            float searchDistance,
+            float downDistance,
+            in WalkableGroundSettingComponent walkableGround,
+            in TerrainLayerSingletonComponent terrainLayer,
+            out float distance,
+            out float height)
+        {
+            for (distance = TerrainQueryUtility.GROUND_SEARCH_INTERVAL; distance <= searchDistance; distance += TerrainQueryUtility.GROUND_SEARCH_INTERVAL)
+            {
+                if (TerrainQueryUtility.TryFindGround(
+                        position + direction * distance, walkableGround.stepHeight, downDistance, in terrainLayer, out RaycastHit ground)
+                    && Vector3.Angle(ground.normal, Vector3.up) <= walkableGround.maximumSlopeDegrees)
+                {
+                    height = ground.point.y;
+                    return true;
+                }
+            }
+
+            height = 0f;
+            return false;
         }
 
         // 닿은 면에서 멀어지는 쪽으로 미끄러진다. 더 내려갈 수 있는 자리로만 옮겨, 좁은 틈에서 좌우로 떨지 않게 한다
