@@ -1312,6 +1312,127 @@ namespace QuietGrove.Tests.EditMode
             Assert.That(FootHeight(), Is.LessThan(TOLERANCE), "키를 놓았는데 발이 뜬 채 멈췄다");
         }
 
+        /// <summary>
+        /// 평지에 있는, 양 끝이 막힌 깊은 틈 위에서 멈춰도 걸어서 나올 수 있다.
+        /// </summary>
+        /// <param name="width">틈의 폭 (m). 몸 지름은 1.2m다</param>
+        [TestCase(0.2f)]
+        [TestCase(0.4f)]
+        [TestCase(0.6f)]
+        [TestCase(0.9f)]
+        [TestCase(1.1f)]
+        public void WalksOutOfNarrowClosedPit(float width)
+        {
+            UsePlayerBody();
+            CreateClosedPit(width);
+            PlaceAt(Vector3.right * 1.5f);
+            Tick(Vector3.right, Mathf.RoundToInt((0.5f + width * 0.5f) / (SPEED * Time.fixedDeltaTime)));
+            Tick(Vector3.zero, 60);
+            Vector3 stoppedOffset = Offset();
+
+            float walkedDistance = 0f;
+            for (float angleDegrees = 0f; angleDegrees < 360f; angleDegrees += 45f)
+            {
+                PlaceAt(stoppedOffset);
+                Tick(Quaternion.Euler(0f, angleDegrees, 0f) * Vector3.right, 60);
+                Vector3 movement = Offset() - stoppedOffset;
+                walkedDistance = Mathf.Max(walkedDistance, new Vector2(movement.x, movement.z).magnitude);
+            }
+
+            Assert.That(walkedDistance, Is.GreaterThan(2f), $"여덟 방향으로 걸어도 틈에서 나오지 못했다. 멈춘 발 높이는 {stoppedOffset.y}m");
+        }
+
+        /// <summary>
+        /// 가파른 비탈의 맨 위쪽 면에 발이 닿은 채 놓여도 아래 땅까지 미끄러져 내려온다.
+        /// </summary>
+        /// <param name="slopeDegrees">비탈의 기울기 (도)</param>
+        [TestCase(50f)]
+        [TestCase(55f)]
+        [TestCase(70f)]
+        public void SlidesFromTopOfSteepSlope(float slopeDegrees)
+        {
+            UsePlayerBody();
+            CreateSteepSlopeBelowFlatTop(slopeDegrees);
+            Physics.SyncTransforms();
+
+            int standingCount = 0;
+            for (int placeIndex = 1; placeIndex <= 30; placeIndex++)
+            {
+                Vector3 above = ORIGIN + new Vector3(2f + placeIndex * 0.01f, 1f, 0f);
+                Assert.That(Physics.Raycast(above, Vector3.down, out RaycastHit hit, 10f, _terrainLayer.layers), Is.True);
+                PlaceAt(hit.point - ORIGIN);
+                Tick(Vector3.zero, 150);
+                if (Offset().y > -3f + TOLERANCE)
+                {
+                    standingCount++;
+                }
+            }
+
+            Assert.That(standingCount, Is.EqualTo(0), "30곳 가운데 가파른 면 위에 선 채 미끄러지지 않은 횟수");
+        }
+
+        /// <summary>
+        /// 가파른 비탈을 미끄러지다 위로 걷고 키를 놓으면, 윗면에 올라서거나 아래 땅까지 내려온다.
+        /// </summary>
+        [Test]
+        public void DoesNotStandOnSteepSlopeAfterWalkingUp()
+        {
+            UsePlayerBody();
+            CreateSteepSlopeBelowFlatTop(55f);
+
+            int standingCount = 0;
+            for (int downTickCount = 1; downTickCount <= 12; downTickCount++)
+            {
+                for (int upTickCount = 1; upTickCount <= 6; upTickCount++)
+                {
+                    PlaceAt(Vector3.right * 1.93f);
+                    Tick(Vector3.right, downTickCount);
+                    Tick(Vector3.left, upTickCount);
+                    Tick(Vector3.zero, 150);
+                    if (Offset().y > -3f + TOLERANCE && Offset().y < -TOLERANCE)
+                    {
+                        standingCount++;
+                    }
+                }
+            }
+
+            Assert.That(standingCount, Is.EqualTo(0), "72번 가운데 가파른 면 위에 선 채 미끄러지지 않은 횟수");
+        }
+
+        /// <summary>
+        /// 턱 높이가 0이어도 낭떠러지 모서리에 얹힌 채 멈추지 않고 떨어진다.
+        /// </summary>
+        [Test]
+        public void SlidesOffCliffEdgeWithoutStepHeight()
+        {
+            UsePlayerBody();
+            _storage.walkableGroundSettings.values[0].stepHeight = 0f;
+            CreateCliff(3f);
+            PlaceAt(Vector3.right * 2.3f);
+
+            Tick(Vector3.zero, 150);
+
+            Assert.That(Offset().y, Is.EqualTo(-3f).Within(TOLERANCE), "턱 높이가 0일 때 낭떠러지 모서리에 얹힌 채 멈췄다");
+        }
+
+        // x가 2인 곳에서 시작하는 깊이 3m의 틈. z 방향의 양 끝은 2m 떨어진 곳에서 막힌다
+        private void CreateClosedPit(float width)
+        {
+            CreateBox(new Vector3(-8f, -5f, 0f), new Vector3(20f, 10f, 40f), Quaternion.identity);
+            CreateBox(new Vector3(12f + width, -5f, 0f), new Vector3(20f, 10f, 40f), Quaternion.identity);
+            CreateBox(new Vector3(2f + width * 0.5f, -5f, 12f), new Vector3(width, 10f, 20f), Quaternion.identity);
+            CreateBox(new Vector3(2f + width * 0.5f, -5f, -12f), new Vector3(width, 10f, 20f), Quaternion.identity);
+            CreateBox(new Vector3(2f + width * 0.5f, -3.5f, 0f), new Vector3(width, 1f, 4f), Quaternion.identity);
+        }
+
+        // x가 2인 곳에서 평평한 윗면이 끝나고, 3m 아래 땅까지 가파른 비탈이 이어진다
+        private void CreateSteepSlopeBelowFlatTop(float slopeDegrees)
+        {
+            CreateCliff(3f);
+            Quaternion rotation = Quaternion.Euler(0f, 0f, -slopeDegrees);
+            CreateBox(new Vector3(2f, 0f, 0f) + rotation * new Vector3(2.5f, -0.5f, 0f), new Vector3(5f, 1f, 40f), rotation);
+        }
+
         // 떨어지던 속도를 지우고 위치를 옮긴다
         private void PlaceAt(Vector3 offset)
         {

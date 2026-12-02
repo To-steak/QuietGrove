@@ -91,6 +91,45 @@ namespace QuietGrove.Tests.EditMode
             Assert.That(_storage.falls.values[0].speed, Is.EqualTo(0f));
         }
 
+        /// <summary>
+        /// 속도 컴포넌트가 없는 엔티티도 땅에 서면 이전 위치와 지금 위치가 같아진다. World의 순서대로 MoveSystem 다음에 돌린다.
+        /// </summary>
+        [Test]
+        public void PreviousCatchesUpWithoutVelocity()
+        {
+            _floor = new GameObject("FallSystemTests Terrain");
+            _floor.hideFlags = HideFlags.HideAndDontSave;
+            _floor.layer = TERRAIN_LAYER;
+            _floor.transform.position = ORIGIN + Vector3.down * 3.5f;
+            _floor.AddComponent<BoxCollider>().size = new Vector3(20f, 1f, 20f);
+            Physics.SyncTransforms();
+
+            for (int tickIndex = 0; tickIndex < 100; tickIndex++)
+            {
+                MoveSystem.Tick(
+                    _storage.velocities,
+                    _storage.bodyShapeSettings,
+                    _storage.walkableGroundSettings,
+                    _storage.falls,
+                    in _terrainLayer,
+                    _storage.positions);
+                FallSystem.Tick(
+                    _storage.fallSettings,
+                    _storage.bodyShapeSettings,
+                    _storage.walkableGroundSettings,
+                    in _terrainLayer,
+                    _storage.falls,
+                    _storage.positions);
+            }
+
+            ref readonly PositionComponent position = ref _storage.positions.values[0];
+            Assert.That(ORIGIN.y - position.current.y, Is.EqualTo(3f).Within(0.01f));
+            Assert.That(
+                Vector3.Distance(position.previous, position.current),
+                Is.LessThan(0.001f),
+                "땅에 선 뒤에도 이전 위치가 떨어지기 전 위치에 남았다");
+        }
+
         private void Tick(int tickCount)
         {
             Physics.SyncTransforms();

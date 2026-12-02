@@ -1,0 +1,149 @@
+{
+  "summary": "QuietGrove의 두 커밋 사이 diff를 영역별 리뷰 에이전트로 나눠, 바뀐 코드와 그 참조를 따라 읽고 정해진 JSON 형식으로 지적을 모은다",
+  "agentCount": 1,
+  "logs": [],
+  "result": {
+    "date": "2026-12-03",
+    "base": "71f5c64",
+    "commit": "44ab66f",
+    "context": "낙하 기능을 마친 뒤의 리뷰다. FallComponent(떨어지는 속도, 0이면 서 있음)와 FallSettingComponent를 더했고, FallSystem이 MoveSystem 다음에 돈다. MoveSystem의 내리막 회피와 속도 제한은 없애고, 장애물 질의를 ObstacleQueryUtility로 옮겼다. 사용자가 정해서 문제로 보지 않는 동작: 절벽 끝을 조금이라도 넘으면 미끄러져 떨어진다. 몸보다 좁은 내리막 홈은 모서리에 걸린 채(발이 뜬 채) 지나간다. 낙하 피해와 낙하 애니메이션은 나중에 만든다. FallComponent가 없는 엔티티는 절벽에서 멈춘다. 가파른 계단에서는 단을 하나씩 밟지 않고 잠깐 떨어질 수 있다. 이미 이슈로 열려 있는 것: #3(큰 몸으로 낮은 계단과 걸을 수 있는 경사를 오르지 못함).",
+    "request": [
+      {
+        "key": "A1",
+        "name": "A1. 낙하와 이동",
+        "files": [
+          "Project/Assets/Scripts/Components/Movement/FallComponent.cs",
+          "Project/Assets/Scripts/Components/Movement/FallSettingComponent.cs",
+          "Project/Assets/Scripts/Core/World.Spawn.cs",
+          "Project/Assets/Scripts/Core/World.Tick.cs",
+          "Project/Assets/Scripts/Definitions/PlayerDefinition.cs",
+          "Project/Assets/Scripts/Entities/EntityKinds.cs",
+          "Project/Assets/Scripts/Entities/EntityStorage.cs",
+          "Project/Assets/Scripts/Entities/EntityTemplate.cs",
+          "Project/Assets/Scripts/Systems/Movement/FallSystem.cs",
+          "Project/Assets/Scripts/Systems/Movement/MoveSystem.cs",
+          "Project/Assets/Scripts/Utilities/ObstacleQueryUtility.cs",
+          "Project/Assets/Scripts/Utilities/TerrainQueryUtility.cs"
+        ],
+        "focus": "FallSystem의 착지, 걸림, 미끄러짐 판정(빠르게 떨어질 때 얇은 땅을 지나치는지, 땅이나 장애물에 겹친 채 남는지, 서 있는데 떨어지는 상태가 되는지). MoveSystem과 FallSystem 사이의 데이터 전달(떨어지는 중의 걷기, 한 틱에 움직이는 거리, 이전 위치의 뜻). ObstacleQueryUtility로 옮기면서 MoveSystem의 동작이 달라진 곳. FallComponent가 없는 엔티티의 동작. 에셋 값이 0일 때"
+      }
+    ],
+    "areas": [
+      {
+        "area": "A1. 낙하와 이동",
+        "filesRead": [
+          "Project/Assets/Scripts/Components/Movement/FallComponent.cs",
+          "Project/Assets/Scripts/Components/Movement/FallSettingComponent.cs",
+          "Project/Assets/Scripts/Components/Movement/PositionComponent.cs",
+          "Project/Assets/Scripts/Components/Collision/BodyShapeSettingComponent.cs",
+          "Project/Assets/Scripts/Components/Collision/WalkableGroundSettingComponent.cs",
+          "Project/Assets/Scripts/Components/Collision/TerrainLayerSingletonComponent.cs",
+          "Project/Assets/Scripts/Core/World.cs",
+          "Project/Assets/Scripts/Core/World.Spawn.cs",
+          "Project/Assets/Scripts/Core/World.Tick.cs",
+          "Project/Assets/Scripts/Core/World.View.cs",
+          "Project/Assets/Scripts/Definitions/PlayerDefinition.cs",
+          "Project/Assets/Definitions/PlayerDefinition.asset",
+          "Project/Assets/Scripts/Entities/EntityKinds.cs",
+          "Project/Assets/Scripts/Entities/EntityStorage.cs",
+          "Project/Assets/Scripts/Entities/EntityTemplate.cs",
+          "Project/Assets/Scripts/Systems/Movement/FallSystem.cs",
+          "Project/Assets/Scripts/Systems/Movement/MoveSystem.cs",
+          "Project/Assets/Scripts/Systems/Movement/MoveInputSystem.cs",
+          "Project/Assets/Scripts/Utilities/ObstacleQueryUtility.cs",
+          "Project/Assets/Scripts/Utilities/TerrainQueryUtility.cs",
+          "Project/Assets/Scripts/Utilities/BodyShapeUtility.cs",
+          "Project/Assets/Scripts/Tests/EditMode/FallSystemTests.cs"
+        ],
+        "findings": [
+          {
+            "file": "Project/Assets/Scripts/Systems/Movement/FallSystem.cs",
+            "line": 102,
+            "category": "bug",
+            "severity": "high",
+            "confidence": "high",
+            "title": "몸 지름보다 좁고 깊은 틈에 빠지면 양쪽 모서리에 걸린 채 건너편으로도 온 쪽으로도 나오지 못한다",
+            "description": "턱보다 깊은 틈은 전에는 MoveSystem이 막아 들어갈 수 없었다. 이제 FallComponent가 있으면 들어가 떨어진다(MoveSystem.cs:161-164의 return canFall). 틈의 폭이 몸 지름보다 좁으면 장애물 캡슐의 둥근 아래쪽이 양쪽 모서리에 걸리고, TrySlide가 더 내려갈 자리를 찾지 못해 speed = 0으로 선 것이 된다. 이때 발은 모서리보다 stepHeight + radius - sqrt(radius² - d²)만큼 낮다(d는 중심에서 모서리까지의 수평 거리, SKIN_WIDTH 0.02m만큼은 덜 내려간다). 이 값은 d가 조금만 커도 stepHeight보다 크다. 모서리가 캡슐 맨 아래보다 높으니 수평 이동은 모서리에 막히고, 발 중심이 윗면 위로 가지 못해 턱 오르기도 일어나지 않는다. 사용자가 정한 '좁은 내리막 홈은 걸린 채 지나간다'와 달리, 평지의 막힌 틈에서는 나올 방법이 없다(점프가 없다). 전제: 지형에 몸 지름보다 좁고 깊은 틈이 있고, 틈 방향의 양 끝이 막혀 있다. 끝이 열려 있으면 틈을 따라 걸어서만 나온다. 수치는 손으로 계산했고 실행해 보지는 않았다.",
+            "failureScenario": "플레이어 값(반지름 0.6m, 턱 0.45m, 5m/s)으로 평지에 있는 폭 0.6m, 깊이 3m, 양 끝이 막힌 틈 위에서 키를 놓는다 → 가운데로 미끄러져 발이 모서리보다 약 0.51m 아래에서 멈춘다 → 어느 쪽으로 걸어도 모서리에 막혀 몇 cm만 움직이고 다시 가운데로 밀려 영구히 갇힌다. 폭이 약 0.31~1.2m이면 같다. 폭이 1.1m쯤이면 멈추지 않고 걸어도 떨어지는 거리가 턱 높이를 넘어 걸린다.",
+            "evidence": "FallSystem.cs:102-105 `if (!TrySlide(...)) fall.speed = 0f;`, FallSystem.cs:143 더 내려갈 수 있는 자리만 받아들임, MoveSystem.cs:161-164 `return canFall;`, BodyShapeUtility.cs:26 `bottomHeight = stepHeight + radius`, ObstacleQueryUtility.cs:88-101 모서리에 막히는 수평 이동. 이전에는 71f5c64 MoveSystem.cs:228-232에서 땅이 없으면 멈췄다. PlayerDefinition.asset: radius 0.6, stepHeight 0.45. 기존 홈 테스트(DoesNotShakeOrGetTrappedInNarrowGroove)는 한쪽이 평지로 열린 홈만 본다."
+          },
+          {
+            "file": "Project/Assets/Scripts/Systems/Movement/FallSystem.cs",
+            "line": 80,
+            "category": "bug",
+            "severity": "medium",
+            "confidence": "medium",
+            "title": "가파른 비탈의 맨 위 턱 높이 구간에서는 발이 면에 닿아 있으면 미끄러지지 않고 설 수 있다",
+            "description": "IsLowObstacle은 마지막에 `ground.point.y >= position.y`이면 내려가는 쪽을 보지 않고 낮은 장애물로 본다. MoveSystem이 아래에서 위로 올라서는 경우를 위한 지름길이다. FallSystem은 이미 발이 면에 닿은 position.current로 부르므로, 두 높이가 사실상 같고 부동소수점 오차로 결과가 갈린다. 크거나 같게 나오면 위쪽 검사만 남는데, 비탈 꼭대기까지 남은 높이가 stepHeight보다 작으면 턱 높이에서 쏜 수평 레이가 면 위로 지나가 이 검사도 통과한다. 그러면 걸을 수 있는 땅으로 보고 speed를 0으로 만든다. 레이캐스트 높이가 매 틱 같거나 크게 나오는지는 실행해 확인하지 못해 confidence를 medium으로 둔다. 전제: 최대 경사보다 가파르고 stepHeight보다 긴 비탈이 평평한 윗면과 이어져 있다.",
+            "failureScenario": "55도, 높이 3m 비탈의 윗면 끝을 넘어 미끄러지기 시작한 직후 위쪽으로 키를 누른다 → MoveSystem이 발을 비탈 면 높이에 올려놓는다(위로 올라서는 것은 낮은 장애물로 판정된다) → 꼭대기에 닿기 전에 키를 놓는다 → FallSystem의 레이 높이가 발 높이와 같거나 크게 나오면 55도 면 위에 그대로 서 있고, 조금 작게 나오면 미끄러진다. 같은 자리에서 결과가 달라진다. 이 구간에 스폰한 경우도 position = ground.point라 같다.",
+            "evidence": "FallSystem.cs:78-86 `|| IsLowObstacle(position.current, in ground, ...)` 뒤 `fall.speed = 0f`, TerrainQueryUtility.cs:67-74 위쪽 검사, TerrainQueryUtility.cs:77 `return ground.point.y >= position.y || HasWalkableGround(...)`, MoveSystem.cs:168-191 `target.y += clearHeightChange`, World.Spawn.cs `position = ground.point`"
+          },
+          {
+            "file": "Project/Assets/Scripts/Systems/Movement/FallSystem.cs",
+            "line": 127,
+            "category": "inconsistency",
+            "severity": "low",
+            "confidence": "high",
+            "title": "VelocityComponent가 없는 떨어지는 엔티티는 이전 위치가 갱신되지 않아 미끄러짐 계산과 화면 보간이 틀린다",
+            "description": "FallSystem은 속도 컴포넌트를 요구하지 않으면서 position.previous를 '이번 틱이 시작될 때의 위치'로 읽는다. previous를 갱신하는 곳은 MoveSystem.Move 하나뿐이고, MoveSystem은 VelocityComponent가 없는 엔티티를 건너뛴다. 그래서 속도 없이 떨어지기만 하는 엔티티는 previous가 만든 위치에 머문다. TrySlide의 movement는 처음부터 미끄러진 거리 전체가 되고, 화면은 매 틱 시작 위치와 지금 위치 사이를 오간다. 전제: 지금 있는 종류(플레이어)는 속도를 가져 드러나지 않는다. 속도 없는 물건이나 시체에 떨어지기를 붙이면 생긴다. FallSystemTests는 속도 없는 엔티티를 쓰면서 테스트가 직접 previous를 갱신해 이 문제를 가린다.",
+            "failureScenario": "VelocityComponent 없이 위치, 떨어지기, 몸 모양, 걸을 수 있는 땅 설정만 가진 상자를 10m 위에 만든다 → 떨어진 뒤에도 previous는 10m 위에 남아, ModelTransformViewSystem의 Lerp가 매 틱 10m 위에서 바닥까지 모델을 되풀이해 움직인다.",
+            "evidence": "FallSystem.cs:38-44 속도를 요구하지 않음, FallSystem.cs:127 `movement = position.current - position.previous`, MoveSystem.cs:37-42 속도가 없으면 continue, MoveSystem.cs:66 유일한 previous 갱신, ModelTransformViewSystem.cs:39 `Vector3.Lerp(position.previous, position.current, interpolation)`, FallSystemTests.cs의 Tick이 previous를 직접 대입"
+          },
+          {
+            "file": "Project/Assets/Scripts/Systems/Movement/FallSystem.cs",
+            "line": 163,
+            "category": "bug",
+            "severity": "low",
+            "confidence": "high",
+            "title": "stepHeight가 0이면 미끄러질 자리를 찾지 못해 절벽 모서리나 가파른 비탈에 멈춘다",
+            "description": "FindClearFallDistance는 내려갈 수 있는 거리를 stepHeight까지만 본다. stepHeight가 0이면 질의 거리도 0이라 지금 자리와 옮긴 자리의 값이 모두 0이고, `targetDistance > currentDistance + MINIMUM_DISTANCE`가 성립하지 않는다. TrySlide가 늘 false를 돌려줘 speed가 0이 되고 공중이나 비탈에 선다. 걸린 자리의 여유(SKIN_WIDTH 0.02m 안팎)보다 stepHeight가 작을 때도 같다. 전제: Definition의 walkableGround.stepHeight를 0이나 0.02m 이하로 둔 경우다. 지금 플레이어 에셋은 0.45다.",
+            "failureScenario": "턱을 오르지 못하는 캐릭터로 만들려고 stepHeight를 0으로 둔다 → 절벽 끝을 0.3m 넘어 멈추면 캡슐이 모서리에 걸리고, 미끄러지지 않은 채 공중에 서 있다.",
+            "evidence": "FallSystem.cs:163 `float distance = walkableGround.stepHeight;`, FallSystem.cs:170-172 그 이하로만 줄임, FallSystem.cs:143 비교, FallSystem.cs:102-105 false면 `fall.speed = 0f`"
+          },
+          {
+            "file": "Project/Assets/Scripts/Components/Movement/PositionComponent.cs",
+            "line": 10,
+            "category": "cleanup",
+            "severity": "low",
+            "confidence": "high",
+            "title": "PositionComponent.previous의 주석이 새 쓰임과 다르다",
+            "description": "주석은 previous를 '화면 보간에 쓴다'고만 적지만, 새로 더한 FallSystem.cs:127이 이번 틱에 걸은 거리를 구하는 데 이 값을 읽는다. 이제 게임 로직 결과가 이 값에 달려 있다.",
+            "failureScenario": "주석만 믿고 순간이동 등에서 보간을 위해 previous를 틱 중간에 바꾸면, FallSystem의 미끄러지는 거리 계산도 함께 바뀌는 것을 놓친다.",
+            "evidence": "PositionComponent.cs:10 `// 이전 틱의 월드 위치 (m). 화면 보간에 쓴다`, FallSystem.cs:127 `Vector3 movement = position.current - position.previous;`"
+          }
+        ]
+      }
+    ],
+    "failed": []
+  },
+  "workflowProgress": [
+    {
+      "type": "workflow_phase",
+      "index": 1,
+      "title": "Review"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 1,
+      "label": "diff-review:A1",
+      "phaseIndex": 1,
+      "phaseTitle": "Review",
+      "agentId": "a71dd709e39a63367",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796249348455,
+      "queuedAt": 1796249348073,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "너는 Unity 6 3인칭 액션 RPG(QuietGrove) 코드의 리뷰어다. 저장소 루트는 현재 작업 디렉터리이고, 작업 트리는 커밋 44ab66f과 같다.\n이번 리뷰는 커밋 71f5c64에서 44ab66f까지 바뀐 코드만 본다.\n배경:\n- 게임 로직은 고정 시간 간격 틱으로 돈다. 틱 길이는 Project Settings > Time > Fixed Timestep이다.\n- 엔티티는 번호 하나이고, 데이터는 모두 컴포넌트에 있다. EntityStorage가 컴포넌트 종류마다 ComponentArray<T> 하나를 둔다. 배열에 없으면 그 엔티티는 그 컴포넌트를 갖지 않은 것이다. 종류마다 어떤 컴포넌트를 갖는지는 Entities/EntityKinds에 모여 있다.\n- System은 필요한 컴포넌트 배열만 …",
+      "promptFramed": true,
+      "lastProgressAt": 1796249598480,
+      "tokens": 149452,
+      "toolCalls": 11,
+      "durationMs": 250024,
+      "resultPreview": "{\"filesRead\":[\"Project/Assets/Scripts/Components/Movement/FallComponent.cs\",\"Project/Assets/Scripts/Components/Movement/FallSettingComponent.cs\",\"Project/Assets/Scripts/Components/Movement/PositionComponent.cs\",\"Project/Assets/Scripts/Components/Collision/BodyShapeSettingComponent.cs\",\"Project/Assets/Scripts/Components/Collision/WalkableGroundSettingComponent.cs\",\"Project/Assets/Scripts/Components…"
+    }
+  ],
+  "totalTokens": 149452,
+  "totalToolCalls": 11
+}
