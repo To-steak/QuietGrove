@@ -214,6 +214,8 @@ namespace QuietGrove.Systems
             in TerrainLayerSingletonComponent terrainLayer,
             ref Vector3 target)
         {
+            // 이번 틱에 누운 면에서 비켜설 수 있는 남은 거리 (m)
+            float flatAvoidanceDistance = displacement.magnitude;
             for (int slideIndex = 0; ; slideIndex++)
             {
                 if (!TerrainQueryUtility.TryFindGround(target, walkableGround.stepHeight, walkableGround.stepHeight, in terrainLayer, out RaycastHit ground))
@@ -236,7 +238,7 @@ namespace QuietGrove.Systems
                     avoidance = GetSteepGroundAvoidance(ground.normal, heightChange);
                 }
                 else if (slideIndex == MAXIMUM_SLIDES
-                    || !TryFindWallAvoidance(target, heightChange, in bodyShape, in walkableGround, in terrainLayer, out avoidance))
+                    || !TryFindWallAvoidance(target, heightChange, in bodyShape, in walkableGround, in terrainLayer, ref flatAvoidanceDistance, out avoidance))
                 {
                     target.y = ground.point.y;
                     return true;
@@ -310,6 +312,7 @@ namespace QuietGrove.Systems
             in BodyShapeSettingComponent bodyShape,
             in WalkableGroundSettingComponent walkableGround,
             in TerrainLayerSingletonComponent terrainLayer,
+            ref float flatAvoidanceDistance,
             out Vector3 avoidance)
         {
             avoidance = Vector3.zero;
@@ -327,17 +330,28 @@ namespace QuietGrove.Systems
                 return false;
             }
 
-            // 바닥이나 천장처럼 누운 면은 벽이 아니다. 비켜서려면 한 번에 너무 멀리 움직여야 한다
             Vector3 horizontalNormal = new Vector3(hit.normal.x, 0f, hit.normal.z);
             float horizontalLength = horizontalNormal.magnitude;
-            if (horizontalLength <= Mathf.Sin(walkableGround.maximumSlopeDegrees * Mathf.Deg2Rad))
+            bool isFlat = horizontalLength <= Mathf.Sin(walkableGround.maximumSlopeDegrees * Mathf.Deg2Rad);
+
+            // 올라가다 닿은 누운 면은 천장이라 비켜서지 않는다
+            if (isFlat && (heightChange > 0f || horizontalLength < MINIMUM_DISTANCE || flatAvoidanceDistance < MINIMUM_DISTANCE))
             {
                 return false;
             }
 
             // 높이를 다 바꾼 뒤 벽까지 남는 거리. 벽 안으로 들어가면 음수다
             float gap = (hit.distance - distance) * Mathf.Abs(hit.normal.y);
-            avoidance = horizontalNormal / horizontalLength * ((SKIN_WIDTH - gap) / horizontalLength);
+            float avoidanceDistance = (SKIN_WIDTH - gap) / horizontalLength;
+
+            // 내려가다 단의 모서리가 몸의 둥근 아래쪽에 닿으면 누운 면이 된다. 다 비켜서려면 너무 멀 수 있어 한 틱에 움직이는 거리까지만 비켜선다
+            if (isFlat)
+            {
+                avoidanceDistance = Mathf.Min(avoidanceDistance, flatAvoidanceDistance);
+                flatAvoidanceDistance -= avoidanceDistance;
+            }
+
+            avoidance = horizontalNormal / horizontalLength * avoidanceDistance;
             return true;
         }
 

@@ -699,19 +699,42 @@ namespace QuietGrove.Tests.EditMode
         /// 평평한 단 옆의 내리막을 나란히 걸으면 단의 모서리에 걸리지 않고 내려간다.
         /// </summary>
         /// <param name="startOffset">단에서 떨어진 거리 (m). 0.8이면 몸이 단에 닿지 않는다</param>
+        [TestCase(0.05f)]
+        [TestCase(0.1f)]
         [TestCase(0.2f)]
+        [TestCase(0.3f)]
+        [TestCase(0.4f)]
         [TestCase(0.8f)]
         public void WalksDownhillBesideLedge(float startOffset)
         {
             UsePlayerBody();
-            Quaternion rotation = Quaternion.Euler(10f, 0f, 0f);
-            CreateBox(new Vector3(-5f, 0f, 0f) + rotation * new Vector3(0f, -0.5f, 0f), new Vector3(10f, 1f, 40f), rotation);
-            CreateBox(new Vector3(5f, -5f, 0f), new Vector3(10f, 10f, 40f), Quaternion.identity);
+            CreateDownhillBesideLedge();
             _storage.positions.values[0].current = ORIGIN + Vector3.left * startOffset;
 
             Tick(Vector3.forward, 100);
 
             Assert.That(Offset().z, Is.GreaterThan(6f), "단 옆의 10도 내리막을 나란히 내려가다 단의 모서리에 걸려 멈췄다");
+        }
+
+        /// <summary>
+        /// 단 옆의 내리막을 걷는 동안 단에서 조금씩만 멀어지고, 단 쪽으로 되돌아오지 않는다.
+        /// </summary>
+        /// <param name="startOffset">단에서 떨어진 거리 (m)</param>
+        [TestCase(0.05f)]
+        [TestCase(0.2f)]
+        [TestCase(0.4f)]
+        public void DoesNotShakeOnDownhillBesideLedge(float startOffset)
+        {
+            UsePlayerBody();
+            CreateDownhillBesideLedge();
+            _storage.positions.values[0].current = ORIGIN + Vector3.left * startOffset;
+
+            for (int tickIndex = 0; tickIndex < 100; tickIndex++)
+            {
+                float previousOffset = Offset().x;
+                Tick(Vector3.forward, 1);
+                Assert.That(Offset().x - previousOffset, Is.InRange(-0.1f - TOLERANCE, 0.001f), "단 옆의 내리막에서 옆으로 떨거나 한 틱에 너무 멀리 밀렸다");
+            }
         }
 
         /// <summary>
@@ -910,6 +933,14 @@ namespace QuietGrove.Tests.EditMode
             }
 
             return maximum - minimum;
+        }
+
+        // x < 0은 z = 0에서 y = 0이고 +Z로 내려가는 10도 내리막, x > 0은 윗면이 y = 0인 단
+        private void CreateDownhillBesideLedge()
+        {
+            Quaternion rotation = Quaternion.Euler(10f, 0f, 0f);
+            CreateBox(new Vector3(-5f, 0f, 0f) + rotation * new Vector3(0f, -0.5f, 0f), new Vector3(10f, 1f, 40f), rotation);
+            CreateBox(new Vector3(5f, -5f, 0f), new Vector3(10f, 10f, 40f), Quaternion.identity);
         }
 
         // x = 2에서 0.4m 내려가는 수직 턱과, 그 앞에 60도로 누운 벽
