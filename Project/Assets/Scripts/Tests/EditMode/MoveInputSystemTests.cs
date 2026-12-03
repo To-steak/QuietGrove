@@ -30,6 +30,7 @@ namespace QuietGrove.Tests.EditMode
                 moveSpeedSetting = new MoveSpeedSettingComponent { metersPerSecond = SPEED },
                 runSpeedSetting = new RunSpeedSettingComponent { metersPerSecond = RUN_SPEED },
                 run = new RunComponent(),
+                moveLock = new MoveLockComponent(),
                 inputReceiver = new InputReceiverComponent()
             });
         }
@@ -145,6 +146,20 @@ namespace QuietGrove.Tests.EditMode
             Assert.That(_storage.velocities.values[1].value.magnitude, Is.EqualTo(SPEED).Within(TOLERANCE));
         }
 
+        /// <summary>
+        /// 이동이 잠긴 동안에는 달리기 키와 이동 키를 눌러도 멈춰 있고 달리는 상태가 아니다.
+        /// </summary>
+        [Test]
+        public void MoveLockStopsMovementAndRun()
+        {
+            _storage.moveLocks.values[0].remainingTicks = 1;
+
+            Tick(new Vector2(0f, 1f), true);
+
+            Assert.That(_storage.velocities.values[0].value, Is.EqualTo(Vector3.zero));
+            Assert.That(_storage.runs.values[0].isRunning, Is.False);
+        }
+
         private void Tick(Vector2 direction, bool isRunHeld = false)
         {
             MoveCommand command = new MoveCommand { direction = direction, isRunHeld = isRunHeld };
@@ -153,6 +168,7 @@ namespace QuietGrove.Tests.EditMode
                 _storage.inputReceivers,
                 _storage.moveSpeedSettings,
                 _storage.runSpeedSettings,
+                _storage.moveLocks,
                 _storage.runs,
                 _storage.velocities);
         }

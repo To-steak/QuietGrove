@@ -1,6 +1,8 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using QuietGrove.Components;
 using QuietGrove.Entities;
+using QuietGrove.Records;
 using QuietGrove.Systems;
 using UnityEngine;
 
@@ -11,6 +13,7 @@ namespace QuietGrove.Tests.EditMode
     /// </summary>
     public class FallSystemTests
     {
+        private readonly List<LandingRecord> _landingRecords = new List<LandingRecord>();
         private EntityStorage _storage;
         private TerrainLayerSingletonComponent _terrainLayer;
         private GameObject _floor;
@@ -116,11 +119,15 @@ namespace QuietGrove.Tests.EditMode
                     _storage.positions);
                 FallSystem.Tick(
                     _storage.fallSettings,
+                    _storage.landingSettings,
                     _storage.bodyShapeSettings,
                     _storage.walkableGroundSettings,
+                    _storage.Generations,
                     in _terrainLayer,
                     _storage.falls,
-                    _storage.positions);
+                    _storage.moveLocks,
+                    _storage.positions,
+                    _landingRecords);
             }
 
             ref readonly PositionComponent position = ref _storage.positions.values[0];
@@ -139,11 +146,15 @@ namespace QuietGrove.Tests.EditMode
                 SavePreviousPositionSystem.Tick(_storage.positions);
                 FallSystem.Tick(
                     _storage.fallSettings,
+                    _storage.landingSettings,
                     _storage.bodyShapeSettings,
                     _storage.walkableGroundSettings,
+                    _storage.Generations,
                     in _terrainLayer,
                     _storage.falls,
-                    _storage.positions);
+                    _storage.moveLocks,
+                    _storage.positions,
+                    _landingRecords);
             }
         }
     }

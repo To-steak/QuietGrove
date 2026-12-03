@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using QuietGrove.Components;
 
 namespace QuietGrove.Entities
@@ -30,10 +31,16 @@ namespace QuietGrove.Entities
         public readonly ComponentArray<FallSettingComponent> fallSettings = new ComponentArray<FallSettingComponent>(MAXIMUM_ENTITIES);
         // 떨어지기
         public readonly ComponentArray<FallComponent> falls = new ComponentArray<FallComponent>(MAXIMUM_ENTITIES);
+        // 착지 설정
+        public readonly ComponentArray<LandingSettingComponent> landingSettings = new ComponentArray<LandingSettingComponent>(MAXIMUM_ENTITIES);
+        // 이동 잠금
+        public readonly ComponentArray<MoveLockComponent> moveLocks = new ComponentArray<MoveLockComponent>(MAXIMUM_ENTITIES);
         // 입력 받기
         public readonly ComponentArray<InputReceiverComponent> inputReceivers = new ComponentArray<InputReceiverComponent>(MAXIMUM_ENTITIES);
         // 모델 설정
         public readonly ComponentArray<ModelSettingComponent> modelSettings = new ComponentArray<ModelSettingComponent>(MAXIMUM_ENTITIES);
+        // 엔티티 번호마다의 지금 세대
+        public IReadOnlyList<int> Generations => _generations;
         private readonly int[] _generations = new int[MAXIMUM_ENTITIES];
         private int _entityCount;
         private const int MAXIMUM_ENTITIES = 1024;
@@ -64,6 +71,8 @@ namespace QuietGrove.Entities
             AddIfPresent(walkableGroundSettings, entity, in template.walkableGroundSetting);
             AddIfPresent(fallSettings, entity, in template.fallSetting);
             AddIfPresent(falls, entity, in template.fall);
+            AddIfPresent(landingSettings, entity, in template.landingSetting);
+            AddIfPresent(moveLocks, entity, in template.moveLock);
             AddIfPresent(inputReceivers, entity, in template.inputReceiver);
             AddIfPresent(modelSettings, entity, in template.modelSetting);
 

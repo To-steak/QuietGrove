@@ -15,8 +15,10 @@ namespace QuietGrove.Core
                 _storage.inputReceivers,
                 _storage.moveSpeedSettings,
                 _storage.runSpeedSettings,
+                _storage.moveLocks,
                 _storage.runs,
                 _storage.velocities);
+            MoveLockSystem.Tick(_storage.moveLocks);
             TurnSystem.Tick(_storage.velocities, _storage.turnSpeedSettings, _storage.facings);
             MoveSystem.Tick(
                 _storage.velocities,
@@ -27,11 +29,15 @@ namespace QuietGrove.Core
                 _storage.positions);
             FallSystem.Tick(
                 _storage.fallSettings,
+                _storage.landingSettings,
                 _storage.bodyShapeSettings,
                 _storage.walkableGroundSettings,
+                _storage.Generations,
                 in _terrainLayer,
                 _storage.falls,
-                _storage.positions);
+                _storage.moveLocks,
+                _storage.positions,
+                _landingRecords);
         }
     }
 }

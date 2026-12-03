@@ -8,6 +8,7 @@ using QuietGrove.Entities;
 using QuietGrove.Presentation.ViewContexts;
 using QuietGrove.Presentation.Views;
 using QuietGrove.Presentation.ViewSystems;
+using QuietGrove.Records;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
@@ -21,6 +22,7 @@ namespace QuietGrove.Tests.PlayMode
     public class ModelAnimationFootstepTests
     {
         private readonly List<Object> _createdObjects = new List<Object>();
+        private readonly List<LandingRecord> _landingRecords = new List<LandingRecord>();
         private EntityStorage _storage;
         private ViewContext _viewContext;
         private ModelView _model;
@@ -60,6 +62,8 @@ namespace QuietGrove.Tests.PlayMode
             AnimatorController controller = Track(new AnimatorController());
             controller.AddLayer("Base Layer");
             controller.AddParameter("MoveBlend", AnimatorControllerParameterType.Float);
+            controller.AddParameter("IsFalling", AnimatorControllerParameterType.Bool);
+            controller.AddParameter("Landing", AnimatorControllerParameterType.Trigger);
             controller.layers[0].stateMachine.AddState("Move").motion = blendTree;
 
             GameObject modelObject = Track(new GameObject("Model"));
@@ -265,7 +269,14 @@ namespace QuietGrove.Tests.PlayMode
 
         private void RenderFrame()
         {
-            ModelAnimationViewSystem.Render(_storage.velocities, _storage.runs, Time.deltaTime, _viewContext);
+            ModelAnimationViewSystem.Render(
+                _storage.velocities,
+                _storage.runs,
+                _storage.falls,
+                _storage.landingSettings,
+                _landingRecords,
+                Time.deltaTime,
+                _viewContext);
             TerrainLayerSingletonComponent terrainLayer = new TerrainLayerSingletonComponent();
             FootstepSoundViewSystem.Render(
                 _storage.positions,

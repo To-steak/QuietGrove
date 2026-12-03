@@ -4,7 +4,7 @@ using UnityEngine.Audio;
 namespace QuietGrove.Definitions
 {
     /// <summary>
-    /// 땅 한 종류의 발자국 소리.
+    /// 땅 한 종류의 발자국 소리와 착지 소리.
     /// </summary>
     [CreateAssetMenu(fileName = "FootstepDefinition", menuName = "QuietGrove/Footstep Definition")]
     public class FootstepDefinition : ScriptableObject
@@ -15,5 +15,7 @@ namespace QuietGrove.Definitions
         public AudioResource sound;
         // 달릴 때 낼 소리. 넣는 방법은 걸을 때와 같다
         public AudioResource runSound;
+        // 착지할 때 낼 소리. 넣는 방법은 걸을 때와 같다
+        public AudioResource landingSound;
     }
 }

@@ -25,5 +25,7 @@ namespace QuietGrove.Definitions
         public WalkableGroundSettingComponent walkableGround = new WalkableGroundSettingComponent { stepHeight = 0.3f, maximumSlopeDegrees = 45f };
         // 떨어지기
         public FallSettingComponent fall = new FallSettingComponent { acceleration = 20f, maximumSpeed = 30f, slideSpeed = 5f };
+        // 착지
+        public LandingSettingComponent landing = new LandingSettingComponent { minimumFallSpeed = 6f, moveLockTicks = 30 };
     }
 }
