@@ -1,18 +1,21 @@
 using System.Collections;
 using NUnit.Framework;
 using QuietGrove.Authoring;
+using QuietGrove.Commands;
 using QuietGrove.Components;
 using QuietGrove.Core;
 using QuietGrove.Definitions;
 using QuietGrove.Presentation.Views;
 using Unity.Cinemachine;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 
 namespace QuietGrove.Tests.PlayMode
 {
     /// <summary>
-    /// World가 시작할 때의 화면을 확인한다. 씬 파일 대신 World와 카메라를 만들어 한꺼번에 켠다.
+    /// World가 시작할 때의 화면과 입력을 확인한다. 씬 파일 대신 World와 카메라를 만들어 한꺼번에 켠다.
     /// </summary>
     public class WorldTests
     {
@@ -23,6 +26,9 @@ namespace QuietGrove.Tests.PlayMode
         private CameraDefinition _cameraDefinition;
         private Transform _cameraTarget;
         private Transform _camera;
+        private InputSettings _previousInputSettings;
+        private InputSettings _inputSettings;
+        private Keyboard _keyboard;
         private static readonly Vector3 CHARACTER_POSITION = new Vector3(30f, 2f, 20f);
         private static readonly Quaternion CAMERA_ROTATION = Quaternion.Euler(30f, 0f, 0f);
         private const float ARM_LENGTH = 1.5f;
@@ -46,6 +52,14 @@ namespace QuietGrove.Tests.PlayMode
         public void TearDown()
         {
             Time.captureDeltaTime = 0f;
+            if (_keyboard != null)
+            {
+                InputSystem.RemoveDevice(_keyboard);
+                InputSystem.settings = _previousInputSettings;
+                Object.Destroy(_inputSettings);
+                _keyboard = null;
+            }
+
             Object.Destroy(_sceneRoot);
             Object.Destroy(_appObject);
             Object.Destroy(_modelPrefabHolder);
@@ -79,6 +93,61 @@ namespace QuietGrove.Tests.PlayMode
             yield return StartWorld(CHARACTER_POSITION);
 
             AssertCameraAtCharacter();
+        }
+
+        /// <summary>
+        /// World가 시작하기 전부터 누르고 있던 달리기 키를 읽는다.
+        /// </summary>
+        /// <returns>프레임을 흘리는 코루틴</returns>
+        [UnityTest]
+        public IEnumerator ReadsRunHeldBeforeStart()
+        {
+            AddKeyboard();
+            yield return Press(Key.W, Key.LeftShift);
+            yield return StartWorld(CHARACTER_POSITION);
+            yield return null;
+
+            AssertRunHeld("시작하기 전부터 Left Shift를 누르고 있는데 달리기 키를 읽지 않는다");
+        }
+
+        /// <summary>
+        /// 대조: World가 시작한 뒤에 누른 달리기 키를 읽는다.
+        /// </summary>
+        /// <returns>프레임을 흘리는 코루틴</returns>
+        [UnityTest]
+        public IEnumerator ReadsRunPressedAfterStart()
+        {
+            AddKeyboard();
+            yield return StartWorld(CHARACTER_POSITION);
+            yield return Press(Key.W, Key.LeftShift);
+
+            AssertRunHeld("시작한 뒤에 누른 Left Shift를 읽지 않는다");
+        }
+
+        // 배치 모드처럼 게임 화면에 포커스가 없어도 키 입력이 게임으로 가게 한다
+        private void AddKeyboard()
+        {
+            _previousInputSettings = InputSystem.settings;
+            _inputSettings = ScriptableObject.CreateInstance<InputSettings>();
+            _inputSettings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            _inputSettings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            InputSystem.settings = _inputSettings;
+            _keyboard = InputSystem.AddDevice<Keyboard>();
+        }
+
+        private IEnumerator Press(params Key[] keys)
+        {
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState(keys));
+            yield return null;
+            yield return null;
+            Assert.That(_keyboard.leftShiftKey.isPressed, Is.True, "준비 실패: 테스트 키보드의 입력이 들어오지 않았다");
+        }
+
+        private static void AssertRunHeld(string message)
+        {
+            MoveCommand moveCommand = (MoveCommand)PrivateFieldAccess.Get(Object.FindAnyObjectByType<World>(), "_moveCommand");
+            Assert.That(moveCommand.direction.magnitude, Is.GreaterThan(0.5f), "준비 실패: 누르고 있는 이동 키를 읽지 않았다");
+            Assert.That(moveCommand.isRunHeld, Is.True, message);
         }
 
         // 켠 뒤, 카메라 대상이 캐릭터에 간 첫 프레임까지 기다린다
