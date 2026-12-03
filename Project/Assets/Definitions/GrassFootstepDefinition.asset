@@ -15,3 +15,5 @@ MonoBehaviour:
   paintedLayers:
   - {fileID: 8574412962073106934, guid: 4b176bb83ac0b4a4f841d1a35883562f, type: 2}
   sound: {fileID: 6418180475301049370, guid: 07a8fef41f48d44469650756a541b4f5, type: 2}
+  runSound: {fileID: 6418180475301049370, guid: d1a4206bddb0e6c4a96b6341501bc123, type: 2}
+  landingSound: {fileID: 6418180475301049370, guid: 3eb73bfd2f8d5644da4e8effbc5fc1d2, type: 2}

@@ -1,9 +1,11 @@
+using System.Collections.Generic;
 using QuietGrove.Commands;
 using QuietGrove.Components;
 using QuietGrove.Definitions;
 using QuietGrove.Entities;
 using QuietGrove.Presentation.ViewContexts;
 using QuietGrove.Presentation.ViewSystems;
+using QuietGrove.Records;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -26,6 +28,7 @@ namespace QuietGrove.Core
         [SerializeField] private FootstepDefinition[] _footstepDefinitions = new FootstepDefinition[0];
         [SerializeField] private FootstepDefinition _defaultFootstepDefinition;
         private readonly EntityStorage _storage = new EntityStorage();
+        private readonly List<LandingRecord> _landingRecords = new List<LandingRecord>();
         private readonly ViewContext _viewContext = new ViewContext();
         private InputActions _inputActions;
         private MoveCommand _moveCommand;

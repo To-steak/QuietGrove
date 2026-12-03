@@ -1,0 +1,145 @@
+{
+  "summary": "QuietGrove의 두 커밋 사이 diff를 영역별 리뷰 에이전트로 나눠, 바뀐 코드와 그 참조를 따라 읽고 정해진 JSON 형식으로 지적을 모은다",
+  "agentCount": 1,
+  "logs": [],
+  "result": {
+    "date": "2026-12-03",
+    "base": "290e5eb",
+    "commit": "c97548f",
+    "context": "낙하·착지 애니메이션과 착지 소리 기능을 마친 뒤의 리뷰. 떨어지는 속도 6m/s 이상만 낙하로 보고 착지하면 30틱 동안 이동을 잠그는 것은 사용자가 정했다",
+    "request": [
+      {
+        "key": "A1",
+        "name": "A1. 낙하와 착지",
+        "files": [
+          "Project/Assets/Scripts/Components/Movement/LandingSettingComponent.cs",
+          "Project/Assets/Scripts/Components/Movement/MoveLockComponent.cs",
+          "Project/Assets/Scripts/Core/World.Spawn.cs",
+          "Project/Assets/Scripts/Core/World.Tick.cs",
+          "Project/Assets/Scripts/Core/World.View.cs",
+          "Project/Assets/Scripts/Core/World.cs",
+          "Project/Assets/Scripts/Definitions/FootstepDefinition.cs",
+          "Project/Assets/Scripts/Definitions/PlayerDefinition.cs",
+          "Project/Assets/Scripts/Entities/EntityKinds.cs",
+          "Project/Assets/Scripts/Entities/EntityStorage.cs",
+          "Project/Assets/Scripts/Entities/EntityTemplate.cs",
+          "Project/Assets/Scripts/Presentation/Audio/FootstepDefinitionUtility.cs",
+          "Project/Assets/Scripts/Presentation/ViewSystems/FootstepSoundViewSystem.cs",
+          "Project/Assets/Scripts/Presentation/ViewSystems/LandingSoundViewSystem.cs",
+          "Project/Assets/Scripts/Presentation/ViewSystems/ModelAnimationViewSystem.cs",
+          "Project/Assets/Scripts/Records/LandingRecord.cs",
+          "Project/Assets/Scripts/Systems/Movement/FallSystem.cs",
+          "Project/Assets/Scripts/Systems/Movement/MoveInputSystem.cs",
+          "Project/Assets/Scripts/Systems/Movement/MoveLockSystem.cs"
+        ],
+        "focus": "틱 순서와 이동 잠금의 틱 수, 착지 기록을 한 번만 읽고 비우는지, 애니메이터 파라미터"
+      }
+    ],
+    "areas": [
+      {
+        "area": "A1. 낙하와 착지",
+        "filesRead": [
+          "Project/Assets/Scripts/Components/Movement/LandingSettingComponent.cs",
+          "Project/Assets/Scripts/Components/Movement/MoveLockComponent.cs",
+          "Project/Assets/Scripts/Core/World.Spawn.cs",
+          "Project/Assets/Scripts/Core/World.Tick.cs",
+          "Project/Assets/Scripts/Core/World.View.cs",
+          "Project/Assets/Scripts/Core/World.cs",
+          "Project/Assets/Scripts/Core/World.Input.cs",
+          "Project/Assets/Scripts/Core/World.Editor.cs",
+          "Project/Assets/Scripts/Core/App.cs",
+          "Project/Assets/Scripts/Definitions/FootstepDefinition.cs",
+          "Project/Assets/Scripts/Definitions/PlayerDefinition.cs",
+          "Project/Assets/Scripts/Entities/EntityKinds.cs",
+          "Project/Assets/Scripts/Entities/EntityStorage.cs",
+          "Project/Assets/Scripts/Entities/EntityTemplate.cs",
+          "Project/Assets/Scripts/Entities/ComponentArray.cs",
+          "Project/Assets/Scripts/Presentation/Audio/FootstepDefinitionUtility.cs",
+          "Project/Assets/Scripts/Presentation/ViewSystems/FootstepSoundViewSystem.cs",
+          "Project/Assets/Scripts/Presentation/ViewSystems/LandingSoundViewSystem.cs",
+          "Project/Assets/Scripts/Presentation/ViewSystems/ModelAnimationViewSystem.cs",
+          "Project/Assets/Scripts/Presentation/ViewSystems/ModelAttachViewSystem.cs",
+          "Project/Assets/Scripts/Presentation/Views/ModelView.cs",
+          "Project/Assets/Scripts/Records/LandingRecord.cs",
+          "Project/Assets/Scripts/Systems/Movement/FallSystem.cs",
+          "Project/Assets/Scripts/Systems/Movement/MoveInputSystem.cs",
+          "Project/Assets/Scripts/Systems/Movement/MoveLockSystem.cs",
+          "Project/Assets/Scripts/Systems/Movement/MoveSystem.cs",
+          "Project/Assets/Scripts/Systems/Movement/TurnSystem.cs",
+          "Project/Assets/Scripts/Utilities/ObstacleQueryUtility.cs",
+          "Project/Assets/Scripts/Utilities/TerrainQueryUtility.cs",
+          "Project/Assets/Scripts/Tests/EditMode/LandingTests.cs",
+          "Project/Assets/Definitions/PlayerDefinition.asset",
+          "Project/Assets/Local Assets/Animation/Unitychan/Unitychan Animator Controller.controller",
+          ".claude/rules/conventions.md"
+        ],
+        "findings": [
+          {
+            "file": "Project/Assets/Scripts/Systems/Movement/FallSystem.cs",
+            "line": 90,
+            "category": "bug",
+            "severity": "medium",
+            "confidence": "high",
+            "title": "높은 곳에서 떨어지다 땅 가까이에서 장애물 모서리에 스치면 착지로 남지 않는다",
+            "description": "IsLanding은 서기 바로 전 틱의 속도만 본다. 그런데 Fall은 몸이 모서리나 가파른 면에 닿은 틱마다 fall.speed를 slideSpeed(5m/s) 이하로 자른다(기존 줄). 그래서 빠르게 떨어지던 엔티티도 땅 가까이에서 한 번 닿으면 5m/s부터 다시 빨라지고, 6m/s가 되기 전에 서면 착지 기록도 이동 잠금도 없다. 같은 속도를 읽는 ModelAnimationViewSystem의 isFalling도 닿은 프레임에 바로 꺼져, 공중에서 TopOfJump가 대기·이동 동작으로 바뀐다. 전제: 6m/s 이상만 낙하로 본다는 결정은 그대로 두고, '빠르게 떨어지다 장애물에 스쳐 느려진 뒤 선 경우도 착지'라고 보았을 때의 지적이다. 기획에서 이 경우를 뺀 것이면 의도한 동작이다. 값은 PlayerDefinition.asset의 radius 0.4, stepHeight 0.45, acceleration 20, slideSpeed 5와 기본값 minimumFallSpeed 6이다. 테스트는 실행하지 않고 코드로 계산했다.",
+            "failureScenario": "평평한 바닥에 높이 1m 상자가 있고, 발 중심이 상자 옆면에서 0.2m 떨어진 자리로 5m 위에서 떨어진다. 몸의 아래 반구(발+0.85m)가 상자 윗모서리에 닿는 높이는 발이 바닥에서 약 0.5m일 때다. 10m/s를 넘던 속도가 5m/s로 잘리고, 몇 틱 동안 옆으로 미끄러진 뒤 남은 약 0.3m를 5.4, 5.8m/s로 떨어져 선다. previousSpeed가 6 미만이라 LandingRecord가 생기지 않는다. 5m를 떨어졌는데 착지 소리, 착지 동작, 30틱 잠금이 모두 없고, 낙하 동작은 땅에 닿기 전에 끊긴다.",
+            "evidence": "FallSystem.cs:62 `float previousSpeed = falls.values[fallIndex].speed;`, FallSystem.cs:90 `previousSpeed > 0f && previousSpeed >= landingSetting.minimumFallSpeed && fall.speed == 0f`, FallSystem.Fall `fall.speed = Mathf.Min(speed, fallSetting.slideSpeed);`, ModelAnimationViewSystem.cs:47-50 isFalling이 같은 속도를 읽음, BodyShapeUtility.GetObstacleCapsule `bottomHeight = stepHeight + radius`"
+          },
+          {
+            "file": "Project/Assets/Scripts/Presentation/ViewSystems/ModelAnimationViewSystem.cs",
+            "line": 47,
+            "category": "bug",
+            "severity": "low",
+            "confidence": "high",
+            "title": "낙하 속도가 된 틱과 착지한 틱이 한 프레임에 들면 착지 동작 없이 이동만 잠긴다",
+            "description": "IsFalling은 LateUpdate 시점의 fall.speed로만 정한다. 6m/s가 된 틱과 선 틱 사이에 화면을 그리지 않으면 IsFalling이 한 번도 켜지지 않는다. 애니메이터에서 Landing 트리거를 쓰는 전이는 TopOfJump에서 나가는 것뿐이라, Move Blend Tree에 있으면 착지 동작이 나오지 않는다. 남은 트리거는 다음 낙하 때 ResetTrigger로 지워지므로 나중에 잘못 나오지는 않지만, 이번 착지의 소리와 30틱 잠금은 그대로 일어난다. 전제: 애니메이터는 로컬 에셋 Unitychan Animator Controller의 지금 구성(AnyState 전이 없음)이다. 6m/s가 되고 바로 다음 한두 틱에 서는 높이(약 0.9~1m)이고, 한 프레임에 틱이 둘 이상 돌아야 한다.",
+            "failureScenario": "30fps에서 1m쯤 되는 턱을 걸어 내려간다. 한 프레임에 틱 두 번이 돌며 첫 틱에 속도가 6m/s가 되고 둘째 틱에 선다. Render는 speed 0만 보아 IsFalling이 false이고 Landing 트리거만 켜진다. 캐릭터는 낙하·착지 동작 없이 대기 자세로 0.6초 동안 입력을 받지 않는다.",
+            "evidence": "ModelAnimationViewSystem.cs:47-51 `bool isFalling = ... falls.GetValue(fallIndex).speed >= ...minimumFallSpeed; ... SetBool(IS_FALLING, isFalling)`, ModelAnimationViewSystem의 landingRecords 반복 `model.animator.SetTrigger(LANDING)`, FallSystem.cs:94-97 LockMove, Unitychan Animator Controller.controller: Landing 조건 전이(-200831129816145489)는 TopOfJump의 m_Transitions에만 있고 m_AnyStateTransitions는 빈 목록"
+          },
+          {
+            "file": "Project/Assets/Scripts/Presentation/Views/ModelView.cs",
+            "line": 12,
+            "category": "cleanup",
+            "severity": "low",
+            "confidence": "high",
+            "title": "ModelView.audioSource 주석이 착지 소리를 빠뜨렸다",
+            "description": "이번 변경으로 LandingSoundViewSystem도 같은 audioSource로 소리를 내는데(LandingSoundViewSystem.cs의 `model.audioSource.Play()`), 필드 주석은 발자국 소리만 적는다. World.Spawn.cs:42의 경고 문구는 '발자국 소리와 착지 소리'로 고쳐져 서로 다르다.",
+            "failureScenario": "동작에는 영향이 없다. 프리팹을 설정하는 사람이 주석만 보고, 이 칸이 발자국에만 쓰인다고 여겨 비우거나 발자국에만 맞게 조정하면 착지 소리도 함께 바뀐다.",
+            "evidence": "ModelView.cs:12 `// 발자국 소리를 내는 곳. 비어 있으면 소리를 내지 않는다`, World.Spawn.cs:42 `ModelView의 Audio Source가 비어 있어 발자국 소리와 착지 소리가 나지 않는다`"
+          }
+        ]
+      }
+    ],
+    "failed": []
+  },
+  "workflowProgress": [
+    {
+      "type": "workflow_phase",
+      "index": 1,
+      "title": "Review"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 1,
+      "label": "diff-review:A1",
+      "phaseIndex": 1,
+      "phaseTitle": "Review",
+      "agentId": "a119d17a84bfbf3d7",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796304447027,
+      "queuedAt": 1796304446635,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "너는 Unity 6 3인칭 액션 RPG(QuietGrove) 코드의 리뷰어다. 저장소 루트는 현재 작업 디렉터리이고, 작업 트리는 커밋 c97548f과 같다.\n이번 리뷰는 커밋 290e5eb에서 c97548f까지 바뀐 코드만 본다.\n배경:\n- 게임 로직은 고정 시간 간격 틱으로 돈다. 틱 길이는 Project Settings > Time > Fixed Timestep이다.\n- 엔티티는 번호 하나이고, 데이터는 모두 컴포넌트에 있다. EntityStorage가 컴포넌트 종류마다 ComponentArray<T> 하나를 둔다. 배열에 없으면 그 엔티티는 그 컴포넌트를 갖지 않은 것이다. 종류마다 어떤 컴포넌트를 갖는지는 Entities/EntityKinds에 모여 있다.\n- System은 필요한 컴포넌트 배열만 …",
+      "promptFramed": true,
+      "lastProgressAt": 1796304586501,
+      "tokens": 184189,
+      "toolCalls": 15,
+      "durationMs": 139469,
+      "resultPreview": "{\"filesRead\":[\"Project/Assets/Scripts/Components/Movement/LandingSettingComponent.cs\",\"Project/Assets/Scripts/Components/Movement/MoveLockComponent.cs\",\"Project/Assets/Scripts/Core/World.Spawn.cs\",\"Project/Assets/Scripts/Core/World.Tick.cs\",\"Project/Assets/Scripts/Core/World.View.cs\",\"Project/Assets/Scripts/Core/World.cs\",\"Project/Assets/Scripts/Core/World.Input.cs\",\"Project/Assets/Scripts/Core/Wo…"
+    }
+  ],
+  "totalTokens": 184189,
+  "totalToolCalls": 15
+}

@@ -1,0 +1,115 @@
+{
+  "summary": "QuietGrove의 두 커밋 사이 diff를 영역별 리뷰 에이전트로 나눠, 바뀐 코드와 그 참조를 따라 읽고 정해진 JSON 형식으로 지적을 모은다",
+  "agentCount": 1,
+  "logs": [],
+  "result": {
+    "date": "2026-12-03",
+    "base": "90d4b13",
+    "commit": "1c20ba8",
+    "context": "달릴 때 땅에 맞는 달리기 발자국 소리를 내는 기능을 마쳤다. 정한 것: 걷기와 달리기는 소리를 따로 쓰고 RunComponent.isRunning으로 고른다. Run Sound가 비어 있으면 걷는 소리로 대신하지 않고 소리를 내지 않으며, 시작할 때 경고한다. 걷기와 달리기가 바뀔 때 AudioSource의 컨테이너를 바꿔 넣어 바로 앞 소리를 피하는 기록이 지워질 수 있는 것은 알고 정했다. OnFootstep 이벤트는 Walking@loop(길이 1.2초)에 0.2초와 0.8초, Running@loop(길이 0.8초)에 0.3초와 0.7초에 있고, 클립과 애니메이터는 저장소에 없다.",
+    "request": [
+      {
+        "key": "A1",
+        "name": "A1. 달리기 발자국 소리",
+        "files": [
+          "Project/Assets/Scripts/Core/World.View.cs",
+          "Project/Assets/Scripts/Definitions/FootstepDefinition.cs",
+          "Project/Assets/Scripts/Presentation/ViewSystems/FootstepSoundViewSystem.cs"
+        ],
+        "focus": "걷기와 달리기가 섞이는 동안의 소리(빠짐, 겹침, 잘못 고름), 달리는 상태와 동작이 어긋나는 경우, 비어 있는 소리의 처리"
+      }
+    ],
+    "areas": [
+      {
+        "area": "A1. 달리기 발자국 소리",
+        "filesRead": [
+          "Project/Assets/Scripts/Core/World.View.cs",
+          "Project/Assets/Scripts/Definitions/FootstepDefinition.cs",
+          "Project/Assets/Scripts/Presentation/ViewSystems/FootstepSoundViewSystem.cs",
+          "Project/Assets/Scripts/Presentation/ViewSystems/ModelAnimationViewSystem.cs",
+          "Project/Assets/Scripts/Presentation/ViewSystems/ModelAttachViewSystem.cs",
+          "Project/Assets/Scripts/Presentation/Views/ModelView.cs",
+          "Project/Assets/Scripts/Components/Movement/RunComponent.cs",
+          "Project/Assets/Scripts/Components/Movement/VelocityComponent.cs",
+          "Project/Assets/Scripts/Systems/Movement/MoveInputSystem.cs",
+          "Project/Assets/Scripts/Systems/Movement/MoveSystem.cs",
+          "Project/Assets/Scripts/Core/World.Tick.cs",
+          "Project/Assets/Scripts/Core/World.cs",
+          "Project/Assets/Scripts/Core/World.Input.cs",
+          "Project/Assets/Scripts/Core/App.cs",
+          "Project/Assets/Scripts/Entities/EntityKinds.cs",
+          "Project/Assets/Scripts/Entities/ComponentArray.cs",
+          "Project/Assets/Scripts/Tests/PlayMode/ModelAnimationFootstepTests.cs",
+          "Project/Assets/Definitions/DirtFootstepDefinition.asset",
+          "Project/Assets/Definitions/GrassFootstepDefinition.asset"
+        ],
+        "findings": [
+          {
+            "file": "Project/Assets/Scripts/Presentation/ViewSystems/FootstepSoundViewSystem.cs",
+            "line": 68,
+            "category": "bug",
+            "severity": "medium",
+            "confidence": "medium",
+            "title": "걷기와 달리기가 바뀔 때, 시점에 따라 발자국 소리가 0.2초 간격으로 겹치거나 한 번 빠진다",
+            "description": "블렌드 트리는 클립들의 정규화 시간을 맞춰 돌린다. 걷기 이벤트는 정규화 0.167과 0.667(0.2초, 0.8초 / 1.2초)이고, 달리기 이벤트는 0.375와 0.875(0.3초, 0.7초 / 0.8초)라 두 동작의 발 시점이 0.208만큼 어긋난다. FootstepSoundViewSystem은 이벤트마다 그 클립의 비중이 0.5 이상인지만 보고, 바로 앞에 소리를 냈는지나 어느 동작의 발인지는 보지 않는다. 그래서 비중이 넘어가는 시점이 두 이벤트 사이에 들면 다음처럼 된다. (1) 걷기→달리기: 같은 걸음에서 걷기 이벤트와 달리기 이벤트가 모두 통과해 두 번 난다. (2) 달리기→걷기: 걷기 이벤트 때는 걷기 비중이 작고, 달리기 이벤트 때는 달리기 비중이 작아 둘 다 버려진다. 이번 변경으로 달리는 소리(68-69행)가 생기면서 드러났다. 전에는 달리는 동안 소리가 없었다. 전제: 달리기 클립의 이벤트와 블렌드 트리(0, 1, 2)는 설명대로이고 저장소에는 없다. confidence가 medium인 이유: 에디터에서 돌리지 않았고, SetFloat 감쇠의 정확한 식을 모른다. 대신 60fps에서 감쇠 식 세 가지(SmoothDamp 꼴, 지수, dt/(dt+0.1))로 계산했고 결과가 비슷했다.",
+            "failureScenario": "걷다가 왼쪽 Shift를 누른다. 누르는 시점을 한 바퀴에 걸쳐 200가지로 옮겨 계산하면 약 41%에서 소리 두 번의 간격이 0.3초보다 짧다(최소 약 0.18초). 정상 간격은 걷기 0.6초, 달리기 0.4초다. 반대로 달리다가 Shift를 놓으면 약 32~36%에서 간격이 0.75초를 넘어(최대 약 0.83초) 한 걸음의 소리가 빠진다.",
+            "evidence": "FootstepSoundViewSystem.cs:49 `if (weight < MINIMUM_WEIGHT`, :19 `MINIMUM_WEIGHT = 0.5f`; :68-69 `bool isRunning = ...; AudioResource sound = isRunning ? definition.runSound : definition.sound;`; ModelView.cs OnFootstep `footstepWeight = Mathf.Max(footstepWeight, animationEvent.animatorClipInfo.weight)`; ModelAnimationViewSystem.cs `DAMP_TIME = 0.1f`, `SetFloat(MOVE_BLEND, moveBlend, DAMP_TIME, deltaTime)`; ModelAnimationFootstepTests.cs SetUp `CreateClip(1.2f, 0.2f, 0.8f)`, `CreateClip(0.8f, 0.3f, 0.7f)`. 이 테스트들은 걷기와 달리기가 바뀌는 동안을 확인하지 않는다"
+          },
+          {
+            "file": "Project/Assets/Scripts/Definitions/FootstepDefinition.cs",
+            "line": 15,
+            "category": "rule",
+            "severity": "low",
+            "confidence": "high",
+            "title": "sound가 이제 걷는 소리만 뜻하는데 이름에는 드러나지 않는다",
+            "description": "바뀐 14-17행에서 sound의 뜻이 '낼 소리'에서 '걸을 때 낼 소리'로 좁아졌고, 달리는 소리 runSound가 나란히 생겼다. sound만 보면 공통 소리나 runSound가 비었을 때의 대신 소리로 읽히지만, 실제로는 대신하지 않는다. conventions.md의 '짧은 이름보다 뜻이 드러나는 이름을 쓴다'와 어긋난다. 이름을 바꾸면 에셋 값이 끊기지 않게 FormerlySerializedAs가 필요하다.",
+            "failureScenario": "인스펙터에 Sound와 Run Sound가 나란히 보인다. Sound를 공통 소리로 읽고 Run Sound를 비워 두면 달릴 때 소리가 나지 않는다(시작할 때 경고는 나온다).",
+            "evidence": "FootstepDefinition.cs:14-17 `// 걸을 때 낼 소리 ... public AudioResource sound; // 달릴 때 낼 소리 ... public AudioResource runSound;`; FootstepSoundViewSystem.cs:69; .claude/rules/conventions.md `짧은 이름보다 뜻이 드러나는 이름을 쓰고`"
+          },
+          {
+            "file": "CLAUDE.md",
+            "line": 36,
+            "category": "cleanup",
+            "severity": "low",
+            "confidence": "high",
+            "title": "단어표의 Footstep 뜻이 걷기만 말해 달리기 발자국과 맞지 않는다",
+            "description": "단어표는 Footstep을 '걸을 때 발이 땅에 닿는 일'로 적는다. 이번 변경(FootstepSoundViewSystem.cs:14, 68-69, FootstepDefinition.cs:16-17)으로 달릴 때 발이 닿는 일도 Footstep이 되었다. 줄 번호는 단어표의 Footstep 행을 어림한 것이다.",
+            "failureScenario": "단어표를 기준으로 이름을 지으면 달릴 때의 발 닿음을 Footstep이 아닌 다른 단어가 필요한 개념으로 읽게 된다. 동작에는 영향이 없다.",
+            "evidence": "CLAUDE.md 단어표 `| Footstep | 걸을 때 발이 땅에 닿는 일 |`; FootstepSoundViewSystem.cs:14 `걷거나 달리는 모델의 발이 땅에 닿으면 발밑에 맞는 소리를 낸다.`"
+          }
+        ]
+      }
+    ],
+    "failed": []
+  },
+  "workflowProgress": [
+    {
+      "type": "workflow_phase",
+      "index": 1,
+      "title": "Review"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 1,
+      "label": "diff-review:A1",
+      "phaseIndex": 1,
+      "phaseTitle": "Review",
+      "agentId": "a6025bd25ca50e147",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796298125476,
+      "queuedAt": 1796298125115,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "너는 Unity 6 3인칭 액션 RPG(QuietGrove) 코드의 리뷰어다. 저장소 루트는 현재 작업 디렉터리이고, 작업 트리는 커밋 1c20ba8과 같다.\n이번 리뷰는 커밋 90d4b13에서 1c20ba8까지 바뀐 코드만 본다.\n배경:\n- 게임 로직은 고정 시간 간격 틱으로 돈다. 틱 길이는 Project Settings > Time > Fixed Timestep이다.\n- 엔티티는 번호 하나이고, 데이터는 모두 컴포넌트에 있다. EntityStorage가 컴포넌트 종류마다 ComponentArray<T> 하나를 둔다. 배열에 없으면 그 엔티티는 그 컴포넌트를 갖지 않은 것이다. 종류마다 어떤 컴포넌트를 갖는지는 Entities/EntityKinds에 모여 있다.\n- System은 필요한 컴포넌트 배열만 …",
+      "promptFramed": true,
+      "lastProgressAt": 1796298200217,
+      "tokens": 123179,
+      "toolCalls": 11,
+      "durationMs": 74737,
+      "resultPreview": "{\"filesRead\":[\"Project/Assets/Scripts/Core/World.View.cs\",\"Project/Assets/Scripts/Definitions/FootstepDefinition.cs\",\"Project/Assets/Scripts/Presentation/ViewSystems/FootstepSoundViewSystem.cs\",\"Project/Assets/Scripts/Presentation/ViewSystems/ModelAnimationViewSystem.cs\",\"Project/Assets/Scripts/Presentation/ViewSystems/ModelAttachViewSystem.cs\",\"Project/Assets/Scripts/Presentation/Views/ModelView.…"
+    }
+  ],
+  "totalTokens": 123179,
+  "totalToolCalls": 11
+}

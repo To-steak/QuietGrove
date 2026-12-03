@@ -17,15 +17,32 @@ namespace QuietGrove.Core
             ModelTransformViewSystem.Render(_storage.positions, _storage.facings, interpolation, _viewContext);
             CameraTargetTurnViewSystem.Render(in _cameraTurnCommand, in _cameraDefinition.turnSpeed, Time.deltaTime, _viewContext);
             CameraTargetMoveViewSystem.Render(_storage.inputReceivers, _storage.positions, interpolation, _viewContext);
-            ModelAnimationViewSystem.Render(_storage.velocities, _storage.runs, Time.deltaTime, _viewContext);
+            ModelAnimationViewSystem.Render(
+                _storage.velocities,
+                _storage.runs,
+                _storage.falls,
+                _storage.landingSettings,
+                _landingRecords,
+                Time.deltaTime,
+                _viewContext);
             FootstepSoundViewSystem.Render(
                 _storage.positions,
                 _storage.velocities,
+                _storage.runs,
                 _storage.falls,
                 in _terrainLayer,
                 _footstepDefinitions,
                 _defaultFootstepDefinition,
                 _viewContext);
+            LandingSoundViewSystem.Render(
+                _landingRecords,
+                _storage.positions,
+                in _terrainLayer,
+                _footstepDefinitions,
+                _defaultFootstepDefinition,
+                _viewContext);
+
+            _landingRecords.Clear();
         }
 
         // 비어 있어도 게임은 할 수 있어서 시작할 때 한 번 경고만 한다
@@ -33,7 +50,7 @@ namespace QuietGrove.Core
         {
             if (_defaultFootstepDefinition == null)
             {
-                Debug.LogWarning("World의 Default Footstep Definition이 비어 있어, 맞는 설정이 없는 땅에서는 발자국 소리가 나지 않는다", this);
+                Debug.LogWarning("World의 Default Footstep Definition이 비어 있어, 맞는 설정이 없는 땅에서는 발자국 소리와 착지 소리가 나지 않는다", this);
             }
             else
             {
@@ -58,7 +75,17 @@ namespace QuietGrove.Core
         {
             if (definition.sound == null)
             {
-                Debug.LogWarning("FootstepDefinition의 Sound가 비어 있어, 이 설정을 쓰는 땅에서는 발자국 소리가 나지 않는다", definition);
+                Debug.LogWarning("FootstepDefinition의 Sound가 비어 있어, 이 설정을 쓰는 땅에서는 걸을 때 발자국 소리가 나지 않는다", definition);
+            }
+
+            if (definition.runSound == null)
+            {
+                Debug.LogWarning("FootstepDefinition의 Run Sound가 비어 있어, 이 설정을 쓰는 땅에서는 달릴 때 발자국 소리가 나지 않는다", definition);
+            }
+
+            if (definition.landingSound == null)
+            {
+                Debug.LogWarning("FootstepDefinition의 Landing Sound가 비어 있어, 이 설정을 쓰는 땅에서는 착지 소리가 나지 않는다", definition);
             }
         }
     }

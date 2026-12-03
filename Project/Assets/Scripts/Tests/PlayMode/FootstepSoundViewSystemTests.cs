@@ -85,6 +85,22 @@ namespace QuietGrove.Tests.PlayMode
         }
 
         /// <summary>
+        /// 달리면 같은 땅의 달리는 소리를 내고, 다시 걸으면 걷는 소리를 낸다.
+        /// </summary>
+        [Test]
+        public void PlaysRunSoundWhileRunning()
+        {
+            CreateEntity(GRASS_POSITION, 0f);
+            _storage.runs.values[0].isRunning = true;
+            Step(1f);
+            Assert.That(_model.audioSource.resource, Is.SameAs(_grass.runSound));
+
+            _storage.runs.values[0].isRunning = false;
+            Step(1f);
+            Assert.That(_model.audioSource.resource, Is.SameAs(_grass.sound));
+        }
+
+        /// <summary>
         /// 어느 설정에도 없는 레이어에서는 기본 소리를 낸다.
         /// </summary>
         [Test]
@@ -143,10 +159,10 @@ namespace QuietGrove.Tests.PlayMode
         }
 
         /// <summary>
-        /// 걷기 동작의 비중이 절반보다 작으면 소리를 내지 않는다.
+        /// 발이 닿은 동작의 비중이 절반보다 작으면 소리를 내지 않는다.
         /// </summary>
         [Test]
-        public void StaysSilentWhenWalkIsFadingOut()
+        public void StaysSilentWhenWeightIsLow()
         {
             CreateEntity(GRASS_POSITION, 0f);
 
@@ -166,6 +182,7 @@ namespace QuietGrove.Tests.PlayMode
             FootstepSoundViewSystem.Render(
                 _storage.positions,
                 _storage.velocities,
+                _storage.runs,
                 _storage.falls,
                 in _terrainLayer,
                 new[] { _grass, _sand },
@@ -179,6 +196,7 @@ namespace QuietGrove.Tests.PlayMode
             {
                 position = new PositionComponent { previous = position, current = position },
                 velocity = new VelocityComponent { value = Vector3.forward },
+                run = new RunComponent(),
                 fall = new FallComponent { speed = fallSpeed }
             };
             _storage.CreateEntity(in template);
@@ -190,6 +208,7 @@ namespace QuietGrove.Tests.PlayMode
             FootstepDefinition definition = Track(ScriptableObject.CreateInstance<FootstepDefinition>());
             definition.paintedLayers = paintedLayer == null ? new TerrainLayer[0] : new[] { paintedLayer };
             definition.sound = Track(AudioClip.Create("Footstep", 4800, 1, 48000, false));
+            definition.runSound = Track(AudioClip.Create("RunFootstep", 4800, 1, 48000, false));
             return definition;
         }
 

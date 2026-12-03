@@ -19,6 +19,7 @@ namespace QuietGrove.Entities
         /// <param name="bodyShapeSetting">몸 모양 설정</param>
         /// <param name="walkableGroundSetting">걸을 수 있는 땅 설정</param>
         /// <param name="fallSetting">떨어지기 설정</param>
+        /// <param name="landingSetting">착지 설정</param>
         /// <param name="modelSetting">모델 설정</param>
         /// <returns>컴포넌트 묶음</returns>
         public static EntityTemplate CreatePlayerTemplate(
@@ -30,6 +31,7 @@ namespace QuietGrove.Entities
             in BodyShapeSettingComponent bodyShapeSetting,
             in WalkableGroundSettingComponent walkableGroundSetting,
             in FallSettingComponent fallSetting,
+            in LandingSettingComponent landingSetting,
             in ModelSettingComponent modelSetting)
         {
             return new EntityTemplate
@@ -45,6 +47,8 @@ namespace QuietGrove.Entities
                 walkableGroundSetting = walkableGroundSetting,
                 fallSetting = fallSetting,
                 fall = new FallComponent(),
+                landingSetting = landingSetting,
+                moveLock = new MoveLockComponent(),
                 inputReceiver = new InputReceiverComponent(),
                 modelSetting = modelSetting
             };

@@ -39,7 +39,7 @@ namespace QuietGrove.Core
 
             if (_viewContext.modelPrefabs[prefabIndex].audioSource == null)
             {
-                Debug.LogWarning("ModelView의 Audio Source가 비어 있어 발자국 소리가 나지 않는다", definition.modelPrefab);
+                Debug.LogWarning("ModelView의 Audio Source가 비어 있어 발자국 소리와 착지 소리가 나지 않는다", definition.modelPrefab);
             }
 
             Vector3 position = authoring.transform.position;
@@ -62,6 +62,7 @@ namespace QuietGrove.Core
                 in definition.bodyShape,
                 in definition.walkableGround,
                 in definition.fall,
+                in definition.landing,
                 new ModelSettingComponent { prefabIndex = prefabIndex }));
         }
 
