@@ -1,0 +1,83 @@
+{
+  "summary": "QuietGrove의 두 커밋 사이 diff를 영역별 리뷰 에이전트로 나눠, 바뀐 코드와 그 참조를 따라 읽고 정해진 JSON 형식으로 지적을 모은다",
+  "agentCount": 1,
+  "logs": [],
+  "result": {
+    "date": "2026-12-03",
+    "base": "9b86b85",
+    "commit": "a388c77",
+    "context": "Q/E를 누르는 동안 카메라를 좌우로 돌리는 기능을 마쳤다. CameraTarget을 월드 Y축으로 돌리고, Sample 씬의 CM_Shoulder(CinemachineThirdPersonFollow)가 그 회전을 따라간다. 가속 없이 바로 돌고 바로 멈추며, W를 누른 채 돌리면 이동 방향도 함께 휘는 것은 정한 동작이다. 장애물 반투명은 이번 범위가 아니다.",
+    "request": [
+      {
+        "key": "A1",
+        "name": "A1. 카메라 회전",
+        "files": [
+          "Project/Assets/Scripts/Commands/CameraTurnCommand.cs",
+          "Project/Assets/Scripts/Core/World.Input.cs",
+          "Project/Assets/Scripts/Core/World.View.cs",
+          "Project/Assets/Scripts/Core/World.cs",
+          "Project/Assets/Scripts/Definitions/CameraDefinition.cs",
+          "Project/Assets/Scripts/Presentation/ViewSystems/CameraTargetTurnViewSystem.cs"
+        ],
+        "focus": "입력을 읽는 때와 화면을 그리는 때의 순서, 프레임 시간, 이동 방향과 카메라 방향의 관계, 필요한 참조 검사"
+      }
+    ],
+    "areas": [
+      {
+        "area": "A1. 카메라 회전",
+        "filesRead": [
+          "Project/Assets/Scripts/Commands/CameraTurnCommand.cs",
+          "Project/Assets/Scripts/Core/World.Input.cs",
+          "Project/Assets/Scripts/Core/World.View.cs",
+          "Project/Assets/Scripts/Core/World.cs",
+          "Project/Assets/Scripts/Definitions/CameraDefinition.cs",
+          "Project/Assets/Scripts/Presentation/ViewSystems/CameraTargetTurnViewSystem.cs",
+          "Project/Assets/Scripts/Presentation/ViewSystems/CameraTargetMoveViewSystem.cs",
+          "Project/Assets/Scripts/Presentation/ViewContexts/ViewContext.cs",
+          "Project/Assets/Scripts/Components/Movement/TurnSpeedSettingComponent.cs",
+          "Project/Assets/Scripts/Definitions/PlayerDefinition.cs",
+          "Project/Assets/Scripts/Commands/MoveCommand.cs",
+          "Project/Assets/Scripts/Systems/Movement/MoveInputSystem.cs",
+          "Project/Assets/Scripts/Core/App.cs",
+          "Project/Assets/Scripts/Core/World.Spawn.cs",
+          "Project/Assets/Scripts/Core/World.Tick.cs",
+          "Project/Assets/Scripts/Core/World.Editor.cs",
+          "Project/Assets/Scripts/Tests/PlayMode/CameraTargetTurnViewSystemTests.cs",
+          ".claude/rules/conventions.md"
+        ],
+        "findings": []
+      }
+    ],
+    "failed": []
+  },
+  "workflowProgress": [
+    {
+      "type": "workflow_phase",
+      "index": 1,
+      "title": "Review"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 1,
+      "label": "diff-review:A1",
+      "phaseIndex": 1,
+      "phaseTitle": "Review",
+      "agentId": "aa0fb7d4df79a5491",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796285448447,
+      "queuedAt": 1796285448065,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "너는 Unity 6 3인칭 액션 RPG(QuietGrove) 코드의 리뷰어다. 저장소 루트는 현재 작업 디렉터리이고, 작업 트리는 커밋 a388c77과 같다.\n이번 리뷰는 커밋 9b86b85에서 a388c77까지 바뀐 코드만 본다.\n배경:\n- 게임 로직은 고정 시간 간격 틱으로 돈다. 틱 길이는 Project Settings > Time > Fixed Timestep이다.\n- 엔티티는 번호 하나이고, 데이터는 모두 컴포넌트에 있다. EntityStorage가 컴포넌트 종류마다 ComponentArray<T> 하나를 둔다. 배열에 없으면 그 엔티티는 그 컴포넌트를 갖지 않은 것이다. 종류마다 어떤 컴포넌트를 갖는지는 Entities/EntityKinds에 모여 있다.\n- System은 필요한 컴포넌트 배열만 …",
+      "promptFramed": true,
+      "lastProgressAt": 1796285510914,
+      "tokens": 119923,
+      "toolCalls": 14,
+      "durationMs": 62467,
+      "resultPreview": "{\"filesRead\":[\"Project/Assets/Scripts/Commands/CameraTurnCommand.cs\",\"Project/Assets/Scripts/Core/World.Input.cs\",\"Project/Assets/Scripts/Core/World.View.cs\",\"Project/Assets/Scripts/Core/World.cs\",\"Project/Assets/Scripts/Definitions/CameraDefinition.cs\",\"Project/Assets/Scripts/Presentation/ViewSystems/CameraTargetTurnViewSystem.cs\",\"Project/Assets/Scripts/Presentation/ViewSystems/CameraTargetMoveV…"
+    }
+  ],
+  "totalTokens": 119923,
+  "totalToolCalls": 14
+}
