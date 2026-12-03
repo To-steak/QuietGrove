@@ -100,7 +100,7 @@ dotnet run --project Tools/ComponentMap
   - 이유: "네" 한 마디를 모든 항목에 대한 허락으로 보면 사용자가 의도하지 않은 범위까지 구현하게 된다.
 
 ## 작업 범위
-Claude는 코드, 도구, 기록, 문서를 쓰고, ArtCraft로 영상과 이미지를 다룬다. 만들고 수정하는 파일은 다음뿐이다.
+Claude는 코드, 도구, 기록, 문서를 쓰고, ArtCraft로 영상과 이미지를, Blender로 3D 모델을 다룬다. 만들고 수정하는 파일은 다음뿐이다.
 
 - Unity 프로젝트 안: 스크립트 루트 아래의 `.cs`, `.asmdef`, `.asmref`와, 정적 분석기를 빌드해 `Project/Assets/Analyzers/`에 복사하는 `QuietGrove.Analyzers.dll` (`.meta`는 사용자가 다룬다)
 - 정적 분석기: 소스 `Tools/QuietGrove.Analyzers/`와 테스트 `Tools/QuietGrove.Analyzers.Tests/`
@@ -119,6 +119,7 @@ Claude는 코드, 도구, 기록, 문서를 쓰고, ArtCraft로 영상과 이미
   - 이유: 자동 배치 도구(Mermaid, PlantUML)는 상자 위치와 선이 닿는 곳을 정할 수 없다.
 - 영상과 이미지: ArtCraft(영상 편집 FilmCraft, 이미지 편집 PhotoCraft)의 MCP 도구로 다룬다. 작업물은 저장소 밖에 두고, 저장 위치는 처음 작업할 때 묻는다. 게임에 넣을 이미지는 Claude가 파일로 만들어 두고, 에셋으로 넣는 일은 사용자가 에디터에서 한다.
   - 이유: 영상과 이미지 파일은 크고 자주 바뀌어서 저장소에 올리지 않는다. 에셋으로 넣으면 `.meta`가 생기므로 에디터에서 다룬다.
+- 3D 모델: 무기 같은 모델을 Blender로 만든다. 작업물(`.blend`, `.fbx`)은 저장소 밖에 두고, 에셋으로 넣는 일과 프리팹에 붙이는 일은 사용자가 에디터에서 한다.
 
 씬은 사용자에게 물어 허락받은 변경만 Claude가 열린 에디터에서 한다(`에디터와 파일`). 나머지(프리팹, 에셋, Unity 프로젝트 설정, `.meta`)는 사용자가 에디터에서 다룬다.
 
