@@ -25,22 +25,34 @@ namespace QuietGrove.Core
         // 비어 있어도 게임은 할 수 있어서 시작할 때 한 번 경고만 한다
         private void WarnMissingFootstepSounds()
         {
-            WarnMissingFootstepSound(_defaultFootstepDefinition);
-            foreach (FootstepDefinition definition in _footstepDefinitions)
+            if (_defaultFootstepDefinition == null)
             {
-                WarnMissingFootstepSound(definition);
+                Debug.LogWarning("World의 Default Footstep Definition이 비어 있어, 맞는 설정이 없는 땅에서는 발자국 소리가 나지 않는다", this);
+            }
+            else
+            {
+                WarnMissingSound(_defaultFootstepDefinition);
+            }
+
+            for (int definitionIndex = 0; definitionIndex < _footstepDefinitions.Length; definitionIndex++)
+            {
+                FootstepDefinition definition = _footstepDefinitions[definitionIndex];
+                if (definition == null)
+                {
+                    Debug.LogWarning($"World의 Footstep Definitions {definitionIndex}번 칸이 비어 있어 건너뛴다", this);
+                }
+                else
+                {
+                    WarnMissingSound(definition);
+                }
             }
         }
 
-        private void WarnMissingFootstepSound(FootstepDefinition definition)
+        private static void WarnMissingSound(FootstepDefinition definition)
         {
-            if (definition == null)
+            if (definition.sound == null)
             {
-                Debug.LogWarning("World의 Footstep Definition 칸이 비어 있어 발자국 소리가 나지 않는 땅이 있다", this);
-            }
-            else if (definition.sound == null)
-            {
-                Debug.LogWarning("FootstepDefinition의 Sound가 비어 있어 발자국 소리가 나지 않는 땅이 있다", definition);
+                Debug.LogWarning("FootstepDefinition의 Sound가 비어 있어, 이 설정을 쓰는 땅에서는 발자국 소리가 나지 않는다", definition);
             }
         }
     }
