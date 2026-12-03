@@ -2,6 +2,7 @@ using QuietGrove.Commands;
 using QuietGrove.Components;
 using QuietGrove.Entities;
 using QuietGrove.Presentation.ViewContexts;
+using QuietGrove.Presentation.ViewSystems;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -35,6 +36,8 @@ namespace QuietGrove.Core
             _inputActions = new InputActions();
             _inputActions.General.Enable();
             CreatePlayers();
+            // CinemachineBrain은 자기 Start에서 카메라 대상의 자리를 기억한다. 그 전에 맞춰 두어야 첫 화면에서 카메라가 미끄러지지 않는다
+            CameraTargetMoveViewSystem.Render(_storage.inputReceivers, _storage.positions, 1f, _viewContext);
             App.Instance.Register(this);
         }
 
