@@ -51,7 +51,13 @@ namespace QuietGrove.Editor
             _selectedDefinition = null;
         }
 
-        // 에셋을 만들거나 지우거나 옮기면 불린다
+        // 다른 탭에 가려진 동안에는 OnProjectChange가 불리지 않아, 다시 보일 때 그동안 바뀐 에셋을 찾는다
+        private void OnBecameVisible()
+        {
+            FindAssets();
+        }
+
+        // 창이 보이는 동안 에셋을 만들거나 지우거나 옮기면 불린다
         private void OnProjectChange()
         {
             FindAssets();
