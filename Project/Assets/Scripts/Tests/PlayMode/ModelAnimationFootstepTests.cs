@@ -26,6 +26,8 @@ namespace QuietGrove.Tests.PlayMode
         private ModelView _model;
         private FootstepDefinition _default;
         private const float FRAME_SECONDS = 1f / 60f;
+        // 걷기와 달리기에서 같은 순간에 같은 발이 닿게 하는, 달리기 클립의 Cycle Offset. 실제 클립의 값과 같아야 한다
+        private const float RUN_CYCLE_OFFSET = 0.208f;
         // 동작이 다 섞일 때까지 움직이는 프레임 수
         private const int SETTLE_FRAMES = 60;
         // 멈추는 시점을 동작의 한 바퀴에 걸쳐 옮겨 본다
@@ -34,14 +36,14 @@ namespace QuietGrove.Tests.PlayMode
         private const int STOP_FRAMES = 40;
         // 걷기와 달리기를 바꾼 뒤 소리를 듣는 프레임 수
         private const int CHANGE_FRAMES = 90;
-        // 소리 간격은 걷기 0.6초, 달리기 0.4초다. 두 동작은 발이 닿는 시점이 달라서, 바뀔 때는 걸음마다 한 번씩 나도 간격이 변한다
+        // 소리 간격은 걷기 0.6초, 달리기 0.4초다. 두 동작의 발이 닿는 시점이 어긋나면, 바뀔 때는 걸음마다 한 번씩 나도 간격이 변한다
         // 걷다가 달릴 때 이보다 짧으면 한 걸음에 두 번 난 것이다 (초)
         private const float SHORTEST_INTERVAL = 0.3f;
         // 달리다가 걸을 때 이보다 길면 한 걸음의 소리가 빠진 것이다 (초)
         private const float LONGEST_INTERVAL = 0.75f;
 
         /// <summary>
-        /// 실제 클립과 길이와 이벤트 시점이 같은 블렌드 트리를 가진 모델을 만든다.
+        /// 실제 클립과 길이, 이벤트 시점, Cycle Offset이 같은 블렌드 트리를 가진 모델을 만든다.
         /// </summary>
         [SetUp]
         public void SetUp()
@@ -51,9 +53,9 @@ namespace QuietGrove.Tests.PlayMode
             BlendTree blendTree = Track(new BlendTree());
             blendTree.blendParameter = "MoveBlend";
             blendTree.useAutomaticThresholds = false;
-            blendTree.AddChild(CreateClip(2f), 0f);
-            blendTree.AddChild(CreateClip(1.2f, 0.2f, 0.8f), 1f);
-            blendTree.AddChild(CreateClip(0.8f, 0.3f, 0.7f), 2f);
+            blendTree.AddChild(CreateClip(2f, 0f), 0f);
+            blendTree.AddChild(CreateClip(1.2f, 0f, 0.2f, 0.8f), 1f);
+            blendTree.AddChild(CreateClip(0.8f, RUN_CYCLE_OFFSET, 0.3f, 0.7f), 2f);
 
             AnimatorController controller = Track(new AnimatorController());
             controller.AddLayer("Base Layer");
@@ -282,12 +284,13 @@ namespace QuietGrove.Tests.PlayMode
             _storage.runs.values[0].isRunning = isRunning;
         }
 
-        private AnimationClip CreateClip(float seconds, params float[] footstepSeconds)
+        private AnimationClip CreateClip(float seconds, float cycleOffset, params float[] footstepSeconds)
         {
             AnimationClip clip = Track(new AnimationClip());
             clip.SetCurve("Bone", typeof(Transform), "localPosition.x", AnimationCurve.Linear(0f, 0f, seconds, 1f));
             AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(clip);
             settings.loopTime = true;
+            settings.cycleOffset = cycleOffset;
             AnimationUtility.SetAnimationClipSettings(clip, settings);
 
             AnimationEvent[] events = new AnimationEvent[footstepSeconds.Length];
