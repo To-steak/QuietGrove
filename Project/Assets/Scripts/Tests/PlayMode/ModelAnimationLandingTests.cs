@@ -31,6 +31,8 @@ namespace QuietGrove.Tests.PlayMode
         private const int GROUND_LAYER = 6;
         // 15틱째에 낙하로 보는 속도가 되고 16틱째에 서는 높이 (m)
         private const float FALL_HEIGHT = 1.02f;
+        // 두 번째로 떨어질 때 더하는 높이 (m). 낙하로 보는 속도로 여러 프레임을 떨어진다
+        private const float SECOND_FALL_EXTRA_HEIGHT = 1f;
         private const float MINIMUM_FALL_SPEED = 5.9f;
         private const int MAXIMUM_FRAMES = 60;
         // 착지한 뒤 착지 동작을 기다리는 프레임 수
@@ -110,7 +112,60 @@ namespace QuietGrove.Tests.PlayMode
             yield return AssertLandingPlays(2);
         }
 
+        /// <summary>
+        /// 착지 동작이 나오는 중에 다시 떨어지면 낙하 동작으로 바뀌고, 두 번째 착지의 착지 동작은 한 번만 나온다.
+        /// </summary>
+        /// <returns>프레임을 흘리는 코루틴</returns>
+        [UnityTest]
+        public IEnumerator PlaysLandingOnceAfterSecondFall()
+        {
+            yield return RenderUntilLanding(1);
+
+            // 착지하자마자 더 높은 곳으로 옮겨, 첫 착지 동작이 나오는 중에 낙하가 그려지게 한다
+            Vector3 position = ORIGIN + Vector3.up * SECOND_FALL_EXTRA_HEIGHT;
+            _storage.positions.values[0] = new PositionComponent { previous = position, current = position };
+            yield return RenderUntilLanding(2);
+
+            Assert.That(
+                _animator.GetCurrentAnimatorStateInfo(0).IsName("TopOfJump") || _animator.GetNextAnimatorStateInfo(0).IsName("TopOfJump"),
+                Is.True,
+                "착지 동작 중에 다시 떨어졌는데 낙하 동작으로 바뀌지 않았다");
+
+            bool hasPlayed = false;
+            bool hasLeft = false;
+            bool hasReplayed = false;
+            for (int frame = 0; frame < MAXIMUM_FRAMES; frame++)
+            {
+                yield return null;
+                Render();
+                bool isEntering = _animator.GetNextAnimatorStateInfo(0).IsName("TopToGround");
+                hasPlayed |= isEntering || (!_animator.IsInTransition(0) && _animator.GetCurrentAnimatorStateInfo(0).IsName("TopToGround"));
+                hasLeft |= _animator.GetCurrentAnimatorStateInfo(0).IsName("Move");
+                hasReplayed |= hasLeft && isEntering;
+            }
+
+            Assert.That(hasPlayed, Is.True, "두 번째 착지의 착지 동작이 나오지 않았다");
+            Assert.That(hasLeft, Is.True, "준비: 착지 동작이 끝나지 않았다");
+            Assert.That(hasReplayed, Is.False, "착지 동작이 끝난 뒤 착지 동작이 또 나왔다");
+        }
+
         private IEnumerator AssertLandingPlays(int ticksPerFrame)
+        {
+            yield return RenderUntilLanding(ticksPerFrame);
+
+            bool hasPlayed = false;
+            for (int frame = 0; frame < WAIT_FRAMES; frame++)
+            {
+                yield return null;
+                Render();
+                hasPlayed |= _animator.GetCurrentAnimatorStateInfo(0).IsName("TopToGround")
+                    || _animator.GetNextAnimatorStateInfo(0).IsName("TopToGround");
+            }
+
+            Assert.That(hasPlayed, Is.True, $"한 프레임에 틱 {ticksPerFrame}번일 때, 이동은 잠겼는데 착지 동작이 나오지 않았다");
+        }
+
+        private IEnumerator RenderUntilLanding(int ticksPerFrame)
         {
             bool hasLanded = false;
             for (int frame = 0; frame < MAXIMUM_FRAMES && !hasLanded; frame++)
@@ -127,17 +182,6 @@ namespace QuietGrove.Tests.PlayMode
 
             Assert.That(hasLanded, Is.True, "준비: 착지 기록이 남지 않았다");
             Assert.That(_storage.moveLocks.values[0].remainingTicks, Is.EqualTo(30), "준비: 이동이 잠기지 않았다");
-
-            bool hasPlayed = false;
-            for (int frame = 0; frame < WAIT_FRAMES; frame++)
-            {
-                yield return null;
-                Render();
-                hasPlayed |= _animator.GetCurrentAnimatorStateInfo(0).IsName("TopToGround")
-                    || _animator.GetNextAnimatorStateInfo(0).IsName("TopToGround");
-            }
-
-            Assert.That(hasPlayed, Is.True, $"한 프레임에 틱 {ticksPerFrame}번일 때, 이동은 잠겼는데 착지 동작이 나오지 않았다");
         }
 
         private void Tick()
@@ -191,7 +235,12 @@ namespace QuietGrove.Tests.PlayMode
             AnimatorStateTransition land = AddTransition(fall, landing, 0.05f);
             land.offset = 0.2f;
             land.AddCondition(AnimatorConditionMode.If, 0f, "Landing");
+            // 낙하 동작이 그려지지 않은 착지는 이동 동작에서 바로 넘어간다
+            AnimatorStateTransition landWithoutFall = AddTransition(move, landing, 0.05f);
+            landWithoutFall.offset = 0.2f;
+            landWithoutFall.AddCondition(AnimatorConditionMode.If, 0f, "Landing");
             AddTransition(fall, move, 0.1f).AddCondition(AnimatorConditionMode.IfNot, 0f, "IsFalling");
+            AddTransition(landing, fall, 0.1f).AddCondition(AnimatorConditionMode.If, 0f, "IsFalling");
             AnimatorStateTransition standUp = AddTransition(landing, move, 0.1f);
             standUp.hasExitTime = true;
             standUp.exitTime = 0.6f;
