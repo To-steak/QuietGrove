@@ -17,7 +17,7 @@ namespace QuietGrove.Core
             ModelTransformViewSystem.Render(_storage.positions, _storage.facings, interpolation, _viewContext);
             CameraTargetTurnViewSystem.Render(in _cameraTurnCommand, in _cameraDefinition.turnSpeed, Time.deltaTime, _viewContext);
             CameraTargetMoveViewSystem.Render(_storage.inputReceivers, _storage.positions, interpolation, _viewContext);
-            ModelAnimationViewSystem.Render(_storage.velocities, _viewContext);
+            ModelAnimationViewSystem.Render(_storage.velocities, _storage.runs, Time.deltaTime, _viewContext);
             FootstepSoundViewSystem.Render(
                 _storage.positions, _storage.falls, in _terrainLayer, _footstepDefinitions, _defaultFootstepDefinition, _viewContext);
         }

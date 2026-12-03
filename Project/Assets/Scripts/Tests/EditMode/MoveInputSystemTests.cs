@@ -14,6 +14,7 @@ namespace QuietGrove.Tests.EditMode
     {
         private EntityStorage _storage;
         private const float SPEED = 5f;
+        private const float RUN_SPEED = 8f;
         private const float TOLERANCE = 0.0001f;
 
         /// <summary>
@@ -27,6 +28,8 @@ namespace QuietGrove.Tests.EditMode
             {
                 velocity = new VelocityComponent(),
                 moveSpeedSetting = new MoveSpeedSettingComponent { metersPerSecond = SPEED },
+                runSpeedSetting = new RunSpeedSettingComponent { metersPerSecond = RUN_SPEED },
+                run = new RunComponent(),
                 inputReceiver = new InputReceiverComponent()
             });
         }
@@ -82,10 +85,76 @@ namespace QuietGrove.Tests.EditMode
             Assert.That(_storage.velocities.values[1].value, Is.EqualTo(Vector3.zero));
         }
 
-        private void Tick(Vector2 direction)
+        /// <summary>
+        /// 달리기 키를 누른 채 움직이면 달리기 속도가 되고, 달리는 상태가 된다.
+        /// </summary>
+        [Test]
+        public void HoldingRunMovesAtRunSpeed()
         {
-            MoveCommand command = new MoveCommand { direction = direction };
-            MoveInputSystem.Tick(in command, _storage.inputReceivers, _storage.moveSpeedSettings, _storage.velocities);
+            Tick(new Vector2(0f, 1f), true);
+
+            Assert.That(Vector3.Distance(_storage.velocities.values[0].value, new Vector3(0f, 0f, RUN_SPEED)), Is.LessThan(TOLERANCE));
+            Assert.That(_storage.runs.values[0].isRunning, Is.True);
+        }
+
+        /// <summary>
+        /// 달리기 키를 놓으면 바로 이동 속도로 돌아온다.
+        /// </summary>
+        [Test]
+        public void ReleasingRunReturnsToMoveSpeed()
+        {
+            Tick(new Vector2(0f, 1f), true);
+            Assert.That(_storage.runs.values[0].isRunning, Is.True);
+
+            Tick(new Vector2(0f, 1f));
+
+            Assert.That(_storage.velocities.values[0].value.magnitude, Is.EqualTo(SPEED).Within(TOLERANCE));
+            Assert.That(_storage.runs.values[0].isRunning, Is.False);
+        }
+
+        /// <summary>
+        /// 달리다가 이동 입력을 놓으면, 달리기 키를 누르고 있어도 멈추고 달리는 상태가 아니다.
+        /// </summary>
+        [Test]
+        public void HoldingRunWithoutDirectionIsNotRunning()
+        {
+            Tick(new Vector2(0f, 1f), true);
+            Assert.That(_storage.runs.values[0].isRunning, Is.True);
+
+            Tick(Vector2.zero, true);
+
+            Assert.That(_storage.velocities.values[0].value, Is.EqualTo(Vector3.zero));
+            Assert.That(_storage.runs.values[0].isRunning, Is.False);
+        }
+
+        /// <summary>
+        /// 달리기 속도 설정이 없는 엔티티는 달리기 키를 눌러도 이동 속도로 움직인다.
+        /// </summary>
+        [Test]
+        public void EntityWithoutRunSpeedMovesAtMoveSpeed()
+        {
+            _storage.CreateEntity(new EntityTemplate
+            {
+                velocity = new VelocityComponent(),
+                moveSpeedSetting = new MoveSpeedSettingComponent { metersPerSecond = SPEED },
+                inputReceiver = new InputReceiverComponent()
+            });
+
+            Tick(new Vector2(0f, 1f), true);
+
+            Assert.That(_storage.velocities.values[1].value.magnitude, Is.EqualTo(SPEED).Within(TOLERANCE));
+        }
+
+        private void Tick(Vector2 direction, bool isRunHeld = false)
+        {
+            MoveCommand command = new MoveCommand { direction = direction, isRunHeld = isRunHeld };
+            MoveInputSystem.Tick(
+                in command,
+                _storage.inputReceivers,
+                _storage.moveSpeedSettings,
+                _storage.runSpeedSettings,
+                _storage.runs,
+                _storage.velocities);
         }
     }
 }

@@ -6,21 +6,25 @@ using UnityEngine;
 namespace QuietGrove.Systems
 {
     /// <summary>
-    /// 이동 명령을 속도로 바꾼다. 가속 없이 바로 최고 속도가 되고, 입력을 놓으면 바로 멈춘다.
+    /// 이동 명령을 속도로 바꾼다. 달리기 키를 누르고 있으면 달리기 속도를 쓴다. 가속 없이 바로 그 속도가 되고, 입력을 놓으면 바로 멈춘다.
     /// </summary>
     public static class MoveInputSystem
     {
         /// <summary>
-        /// 입력을 받고 이동 속도와 속도를 가진 엔티티의 속도를 정한다.
+        /// 입력을 받고 이동 속도와 속도를 가진 엔티티의 속도와 달리는 상태를 정한다.
         /// </summary>
         /// <param name="moveCommand">이동 명령. 읽기만 한다</param>
         /// <param name="inputReceivers">입력 받기. 읽기만 한다</param>
         /// <param name="moveSpeedSettings">이동 속도 설정. 읽기만 한다</param>
+        /// <param name="runSpeedSettings">달리기 속도 설정. 읽기만 한다. 없는 엔티티는 달리지 않는다</param>
+        /// <param name="runs">달리는 상태. 바꾼다. 없는 엔티티는 달리지 않는다</param>
         /// <param name="velocities">속도. 바꾼다</param>
         public static void Tick(
             in MoveCommand moveCommand,
             IReadOnlyComponentArray<InputReceiverComponent> inputReceivers,
             IReadOnlyComponentArray<MoveSpeedSettingComponent> moveSpeedSettings,
+            IReadOnlyComponentArray<RunSpeedSettingComponent> runSpeedSettings,
+            ComponentArray<RunComponent> runs,
             ComponentArray<VelocityComponent> velocities)
         {
             for (int receiverIndex = 0; receiverIndex < inputReceivers.Count; receiverIndex++)
@@ -32,17 +36,31 @@ namespace QuietGrove.Systems
                     continue;
                 }
 
-                SetVelocity(in moveCommand, in moveSpeedSettings.GetValue(moveSpeedIndex), ref velocities.values[velocityIndex]);
+                float metersPerSecond = moveSpeedSettings.GetValue(moveSpeedIndex).metersPerSecond;
+                if (runSpeedSettings.TryGetIndex(entity, out int runSpeedIndex)
+                    && runs.TryGetIndex(entity, out int runIndex))
+                {
+                    SetRun(in moveCommand, ref runs.values[runIndex]);
+                    if (runs.values[runIndex].isRunning)
+                    {
+                        metersPerSecond = runSpeedSettings.GetValue(runSpeedIndex).metersPerSecond;
+                    }
+                }
+
+                SetVelocity(in moveCommand, metersPerSecond, ref velocities.values[velocityIndex]);
             }
         }
 
-        private static void SetVelocity(
-            in MoveCommand moveCommand,
-            in MoveSpeedSettingComponent moveSpeed,
-            ref VelocityComponent velocity)
+        // 제자리에서 달리기 키만 누르고 있으면 달리는 것이 아니다
+        private static void SetRun(in MoveCommand moveCommand, ref RunComponent run)
+        {
+            run.isRunning = moveCommand.isRunHeld && moveCommand.direction != Vector2.zero;
+        }
+
+        private static void SetVelocity(in MoveCommand moveCommand, float metersPerSecond, ref VelocityComponent velocity)
         {
             Vector2 direction = Vector2.ClampMagnitude(moveCommand.direction, 1f);
-            velocity.value = new Vector3(direction.x, 0f, direction.y) * moveSpeed.metersPerSecond;
+            velocity.value = new Vector3(direction.x, 0f, direction.y) * metersPerSecond;
         }
     }
 }

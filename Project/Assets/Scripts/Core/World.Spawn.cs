@@ -57,6 +57,7 @@ namespace QuietGrove.Core
                 position,
                 authoring.transform.eulerAngles.y,
                 in definition.moveSpeed,
+                in definition.runSpeed,
                 in definition.turnSpeed,
                 in definition.bodyShape,
                 in definition.walkableGround,
