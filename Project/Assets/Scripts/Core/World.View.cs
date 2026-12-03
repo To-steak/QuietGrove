@@ -21,6 +21,7 @@ namespace QuietGrove.Core
             FootstepSoundViewSystem.Render(
                 _storage.positions,
                 _storage.velocities,
+                _storage.runs,
                 _storage.falls,
                 in _terrainLayer,
                 _footstepDefinitions,
@@ -58,7 +59,12 @@ namespace QuietGrove.Core
         {
             if (definition.sound == null)
             {
-                Debug.LogWarning("FootstepDefinition의 Sound가 비어 있어, 이 설정을 쓰는 땅에서는 발자국 소리가 나지 않는다", definition);
+                Debug.LogWarning("FootstepDefinition의 Sound가 비어 있어, 이 설정을 쓰는 땅에서는 걸을 때 발자국 소리가 나지 않는다", definition);
+            }
+
+            if (definition.runSound == null)
+            {
+                Debug.LogWarning("FootstepDefinition의 Run Sound가 비어 있어, 이 설정을 쓰는 땅에서는 달릴 때 발자국 소리가 나지 않는다", definition);
             }
         }
     }

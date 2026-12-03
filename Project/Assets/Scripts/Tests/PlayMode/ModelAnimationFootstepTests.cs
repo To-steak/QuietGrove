@@ -46,7 +46,7 @@ namespace QuietGrove.Tests.PlayMode
             blendTree.useAutomaticThresholds = false;
             blendTree.AddChild(CreateClip(2f), 0f);
             blendTree.AddChild(CreateClip(1.2f, 0.2f, 0.8f), 1f);
-            blendTree.AddChild(CreateClip(0.8f), 2f);
+            blendTree.AddChild(CreateClip(0.8f, 0.3f, 0.7f), 2f);
 
             AnimatorController controller = Track(new AnimatorController());
             controller.AddLayer("Base Layer");
@@ -62,6 +62,7 @@ namespace QuietGrove.Tests.PlayMode
 
             _default = Track(ScriptableObject.CreateInstance<FootstepDefinition>());
             _default.sound = Track(AudioClip.Create("Footstep", 4800, 1, 48000, false));
+            _default.runSound = Track(AudioClip.Create("RunFootstep", 4800, 1, 48000, false));
 
             _storage = new EntityStorage();
             _storage.CreateEntity(new EntityTemplate
@@ -91,7 +92,7 @@ namespace QuietGrove.Tests.PlayMode
         }
 
         /// <summary>
-        /// 달리다 멈추면, 멈춘 뒤에 걷기 발자국 소리가 나지 않는다.
+        /// 달리다 멈추면, 멈춘 뒤에 발자국 소리가 나지 않는다.
         /// </summary>
         /// <returns>프레임을 흘리는 코루틴</returns>
         [UnityTest]
@@ -101,7 +102,7 @@ namespace QuietGrove.Tests.PlayMode
         }
 
         /// <summary>
-        /// 걷다 멈추면, 멈춘 뒤에 걷기 발자국 소리가 나지 않는다.
+        /// 걷다 멈추면, 멈춘 뒤에 발자국 소리가 나지 않는다.
         /// </summary>
         /// <returns>프레임을 흘리는 코루틴</returns>
         [UnityTest]
@@ -126,6 +127,22 @@ namespace QuietGrove.Tests.PlayMode
             Assert.That(_model.audioSource.resource != null, Is.True, "걷는 동안 발자국 소리가 나지 않았다");
         }
 
+        /// <summary>
+        /// 달리는 동안에는 달리는 발자국 소리가 난다.
+        /// </summary>
+        /// <returns>프레임을 흘리는 코루틴</returns>
+        [UnityTest]
+        public IEnumerator PlaysRunSoundWhileRunning()
+        {
+            SetMovement(6f, true);
+            yield return Advance(SETTLE_FRAMES);
+            _model.audioSource.resource = null;
+
+            yield return Advance(SETTLE_FRAMES + SETTLE_FRAMES);
+
+            Assert.That(_model.audioSource.resource, Is.SameAs(_default.runSound), "달리는 동안 달리는 발자국 소리가 나지 않았다");
+        }
+
         private IEnumerator AssertSilentAfterStopping(float speed, bool isRunning, string movement)
         {
             int soundCount = 0;
@@ -145,7 +162,7 @@ namespace QuietGrove.Tests.PlayMode
                 }
             }
 
-            Assert.That(soundCount, Is.EqualTo(0), $"{movement} 멈춘 {PHASE_COUNT}번 가운데, 멈춘 뒤에 걷기 발자국 소리가 난 횟수");
+            Assert.That(soundCount, Is.EqualTo(0), $"{movement} 멈춘 {PHASE_COUNT}번 가운데, 멈춘 뒤에 발자국 소리가 난 횟수");
         }
 
         private IEnumerator Advance(int frames)
@@ -158,6 +175,7 @@ namespace QuietGrove.Tests.PlayMode
                 FootstepSoundViewSystem.Render(
                     _storage.positions,
                     _storage.velocities,
+                    _storage.runs,
                     _storage.falls,
                     in terrainLayer,
                     new FootstepDefinition[0],

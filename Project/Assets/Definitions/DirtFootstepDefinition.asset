@@ -15,3 +15,4 @@ MonoBehaviour:
   paintedLayers:
   - {fileID: 8574412962073106934, guid: dd9551f9f04cf2743afb8c9e931b0194, type: 2}
   sound: {fileID: 6418180475301049370, guid: 44fe9f97549b4794d8c355bfa2f4291b, type: 2}
+  runSound: {fileID: 6418180475301049370, guid: 33bb3f266d418d34c8f8065b2b8fee11, type: 2}
