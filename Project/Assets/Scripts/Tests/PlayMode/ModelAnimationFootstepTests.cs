@@ -156,7 +156,13 @@ namespace QuietGrove.Tests.PlayMode
                 ModelAnimationViewSystem.Render(_storage.velocities, _storage.runs, Time.deltaTime, _viewContext);
                 TerrainLayerSingletonComponent terrainLayer = new TerrainLayerSingletonComponent();
                 FootstepSoundViewSystem.Render(
-                    _storage.positions, _storage.falls, in terrainLayer, new FootstepDefinition[0], _default, _viewContext);
+                    _storage.positions,
+                    _storage.velocities,
+                    _storage.falls,
+                    in terrainLayer,
+                    new FootstepDefinition[0],
+                    _default,
+                    _viewContext);
             }
         }
 

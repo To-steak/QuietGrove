@@ -19,7 +19,13 @@ namespace QuietGrove.Core
             CameraTargetMoveViewSystem.Render(_storage.inputReceivers, _storage.positions, interpolation, _viewContext);
             ModelAnimationViewSystem.Render(_storage.velocities, _storage.runs, Time.deltaTime, _viewContext);
             FootstepSoundViewSystem.Render(
-                _storage.positions, _storage.falls, in _terrainLayer, _footstepDefinitions, _defaultFootstepDefinition, _viewContext);
+                _storage.positions,
+                _storage.velocities,
+                _storage.falls,
+                in _terrainLayer,
+                _footstepDefinitions,
+                _defaultFootstepDefinition,
+                _viewContext);
         }
 
         // 비어 있어도 게임은 할 수 있어서 시작할 때 한 번 경고만 한다

@@ -164,7 +164,13 @@ namespace QuietGrove.Tests.PlayMode
         private void Render()
         {
             FootstepSoundViewSystem.Render(
-                _storage.positions, _storage.falls, in _terrainLayer, new[] { _grass, _sand }, _default, _viewContext);
+                _storage.positions,
+                _storage.velocities,
+                _storage.falls,
+                in _terrainLayer,
+                new[] { _grass, _sand },
+                _default,
+                _viewContext);
         }
 
         private void CreateEntity(Vector3 position, float fallSpeed)
@@ -172,6 +178,7 @@ namespace QuietGrove.Tests.PlayMode
             EntityTemplate template = new EntityTemplate
             {
                 position = new PositionComponent { previous = position, current = position },
+                velocity = new VelocityComponent { value = Vector3.forward },
                 fall = new FallComponent { speed = fallSpeed }
             };
             _storage.CreateEntity(in template);

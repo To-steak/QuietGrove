@@ -20,9 +20,10 @@ namespace QuietGrove.Presentation.ViewSystems
         private const float GROUND_SEARCH_DISTANCE = 0.5f;
 
         /// <summary>
-        /// 발이 닿은 표시를 읽고 지운 뒤, 땅에 선 엔티티면 소리를 낸다.
+        /// 발이 닿은 표시를 읽고 지운 뒤, 땅에서 움직이는 엔티티면 소리를 낸다.
         /// </summary>
         /// <param name="positions">위치. 읽기만 한다</param>
+        /// <param name="velocities">속도. 읽기만 한다. 0이거나 없는 엔티티는 소리를 내지 않는다</param>
         /// <param name="falls">떨어지는 상태. 읽기만 한다. 없는 엔티티는 땅에 선 것으로 본다</param>
         /// <param name="terrainLayer">지형 레이어. 읽기만 한다</param>
         /// <param name="footstepDefinitions">땅 종류마다의 발자국 소리</param>
@@ -30,6 +31,7 @@ namespace QuietGrove.Presentation.ViewSystems
         /// <param name="viewContext">화면 상태. 모델의 표시를 지우고 소리를 낸다</param>
         public static void Render(
             IReadOnlyComponentArray<PositionComponent> positions,
+            IReadOnlyComponentArray<VelocityComponent> velocities,
             IReadOnlyComponentArray<FallComponent> falls,
             in TerrainLayerSingletonComponent terrainLayer,
             FootstepDefinition[] footstepDefinitions,
@@ -44,6 +46,9 @@ namespace QuietGrove.Presentation.ViewSystems
                 if (weight < MINIMUM_WEIGHT
                     || model.audioSource == null
                     || !positions.TryGetIndex(pair.Key, out int positionIndex)
+                    // 멈춘 뒤에도 동작이 섞이는 동안 걷기의 발이 닿을 수 있다
+                    || !velocities.TryGetIndex(pair.Key, out int velocityIndex)
+                    || velocities.GetValue(velocityIndex).value == Vector3.zero
                     || (falls.TryGetIndex(pair.Key, out int fallIndex) && falls.GetValue(fallIndex).speed != 0f))
                 {
                     continue;
