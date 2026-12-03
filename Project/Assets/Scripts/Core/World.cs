@@ -22,6 +22,9 @@ namespace QuietGrove.Core
         [Header("Camera")]
         [SerializeField] private Transform _cameraTarget;
         [SerializeField] private CameraDefinition _cameraDefinition;
+        [Header("Footstep")]
+        [SerializeField] private FootstepDefinition[] _footstepDefinitions = new FootstepDefinition[0];
+        [SerializeField] private FootstepDefinition _defaultFootstepDefinition;
         private readonly EntityStorage _storage = new EntityStorage();
         private readonly ViewContext _viewContext = new ViewContext();
         private InputActions _inputActions;
@@ -39,6 +42,7 @@ namespace QuietGrove.Core
             _inputActions = new InputActions();
             _inputActions.General.Enable();
             CreatePlayers();
+            WarnMissingFootstepSounds();
             // CinemachineBrain은 자기 Start에서 카메라 대상의 자리를 기억한다. 그 전에 맞춰 두어야 첫 화면에서 카메라가 미끄러지지 않는다
             CameraTargetMoveViewSystem.Render(_storage.inputReceivers, _storage.positions, 1f, _viewContext);
             App.Instance.Register(this);

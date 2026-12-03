@@ -33,6 +33,8 @@
 | `Terrain` | 땅과 장애물 전체 |
 | `Model` | 엔티티를 보여 주는 화면 오브젝트 |
 | `CameraTarget` | 카메라가 따라가는 대상 (화면 오브젝트) |
+| `Footstep` | 걸을 때 발이 땅에 닿는 일 |
+| `PaintedLayer` | Terrain에 칠한 레이어 (Unity의 `TerrainLayer`). 물리 레이어인 `TerrainLayerSingletonComponent`와 다르다 |
 | `Template` | 엔티티를 만들 때 넣는 컴포넌트 묶음 |
 | `arrayIndex` | 컴포넌트 배열의 자리 |
 | `entity` | 엔티티 번호 |
