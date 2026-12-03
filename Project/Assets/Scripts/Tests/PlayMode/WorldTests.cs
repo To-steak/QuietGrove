@@ -20,6 +20,7 @@ namespace QuietGrove.Tests.PlayMode
         private GameObject _sceneRoot;
         private GameObject _modelPrefabHolder;
         private PlayerDefinition _definition;
+        private CameraDefinition _cameraDefinition;
         private Transform _cameraTarget;
         private Transform _camera;
         private static readonly Vector3 CHARACTER_POSITION = new Vector3(30f, 2f, 20f);
@@ -49,6 +50,7 @@ namespace QuietGrove.Tests.PlayMode
             Object.Destroy(_appObject);
             Object.Destroy(_modelPrefabHolder);
             Object.Destroy(_definition);
+            Object.Destroy(_cameraDefinition);
             foreach (ModelView model in Object.FindObjectsByType<ModelView>(FindObjectsSortMode.None))
             {
                 Object.Destroy(model.gameObject);
@@ -139,9 +141,12 @@ namespace QuietGrove.Tests.PlayMode
             _definition.modelPrefab = modelPrefab;
             CreateChild("PlayerAuthoring", CHARACTER_POSITION).AddComponent<PlayerAuthoring>().definition = _definition;
 
+            _cameraDefinition = ScriptableObject.CreateInstance<CameraDefinition>();
+
             PrivateFieldAccess.Set(world, "_terrainLayer", new TerrainLayerSingletonComponent { layers = 1 << ground.layer });
             PrivateFieldAccess.Set(world, "_cameraTransform", _camera);
             PrivateFieldAccess.Set(world, "_cameraTarget", _cameraTarget);
+            PrivateFieldAccess.Set(world, "_cameraDefinition", _cameraDefinition);
         }
 
         private GameObject CreateChild(string childName, Vector3 position)

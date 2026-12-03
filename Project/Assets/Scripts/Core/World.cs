@@ -1,5 +1,6 @@
 using QuietGrove.Commands;
 using QuietGrove.Components;
+using QuietGrove.Definitions;
 using QuietGrove.Entities;
 using QuietGrove.Presentation.ViewContexts;
 using QuietGrove.Presentation.ViewSystems;
@@ -20,10 +21,12 @@ namespace QuietGrove.Core
         [SerializeField] private Transform _cameraTransform;
         [Header("Camera")]
         [SerializeField] private Transform _cameraTarget;
+        [SerializeField] private CameraDefinition _cameraDefinition;
         private readonly EntityStorage _storage = new EntityStorage();
         private readonly ViewContext _viewContext = new ViewContext();
         private InputActions _inputActions;
         private MoveCommand _moveCommand;
+        private CameraTurnCommand _cameraTurnCommand;
 
         private void Start()
         {
@@ -73,6 +76,12 @@ namespace QuietGrove.Core
             if (_cameraTarget == null)
             {
                 Debug.LogError("World의 Camera Target이 비어 있어 시작하지 않는다", this);
+                return false;
+            }
+
+            if (_cameraDefinition == null)
+            {
+                Debug.LogError("World의 Camera Definition이 비어 있어 시작하지 않는다", this);
                 return false;
             }
 
