@@ -32,6 +32,13 @@ namespace QuietGrove.Tests.PlayMode
         private const int PHASE_COUNT = 18;
         private const int PHASE_STEP_FRAMES = 4;
         private const int STOP_FRAMES = 40;
+        // 걷기와 달리기를 바꾼 뒤 소리를 듣는 프레임 수
+        private const int CHANGE_FRAMES = 90;
+        // 소리 간격은 걷기 0.6초, 달리기 0.4초다. 두 동작은 발이 닿는 시점이 달라서, 바뀔 때는 걸음마다 한 번씩 나도 간격이 변한다
+        // 걷다가 달릴 때 이보다 짧으면 한 걸음에 두 번 난 것이다 (초)
+        private const float SHORTEST_INTERVAL = 0.3f;
+        // 달리다가 걸을 때 이보다 길면 한 걸음의 소리가 빠진 것이다 (초)
+        private const float LONGEST_INTERVAL = 0.75f;
 
         /// <summary>
         /// 실제 클립과 길이와 이벤트 시점이 같은 블렌드 트리를 가진 모델을 만든다.
@@ -143,6 +150,86 @@ namespace QuietGrove.Tests.PlayMode
             Assert.That(_model.audioSource.resource, Is.SameAs(_default.runSound), "달리는 동안 달리는 발자국 소리가 나지 않았다");
         }
 
+        /// <summary>
+        /// 걷다가 달리기 시작할 때, 한 걸음에 발자국 소리가 두 번 나지 않는다.
+        /// </summary>
+        /// <returns>프레임을 흘리는 코루틴</returns>
+        [UnityTest]
+        public IEnumerator DoesNotDoubleSoundWhenStartingToRun()
+        {
+            yield return AssertIntervalsAfterChange(false, true, SHORTEST_INTERVAL, float.MaxValue);
+        }
+
+        /// <summary>
+        /// 달리다가 걷기 시작할 때, 발자국 소리가 빠지지 않는다.
+        /// </summary>
+        /// <returns>프레임을 흘리는 코루틴</returns>
+        [UnityTest]
+        public IEnumerator DoesNotSkipSoundWhenSlowingToWalk()
+        {
+            yield return AssertIntervalsAfterChange(true, false, 0f, LONGEST_INTERVAL);
+        }
+
+        /// <summary>
+        /// 대조: 걷기나 달리기를 바꾸지 않으면 발자국 소리의 간격이 고르다.
+        /// </summary>
+        /// <param name="isRunning">달리는지</param>
+        /// <returns>프레임을 흘리는 코루틴</returns>
+        [UnityTest]
+        public IEnumerator KeepsIntervalWithoutChange([Values(false, true)] bool isRunning)
+        {
+            yield return AssertIntervalsAfterChange(isRunning, isRunning, SHORTEST_INTERVAL, LONGEST_INTERVAL);
+        }
+
+        private IEnumerator AssertIntervalsAfterChange(bool isRunningBefore, bool isRunningAfter, float shortest, float longest)
+        {
+            int shortCount = 0;
+            int longCount = 0;
+            List<float> soundTimes = new List<float>();
+            for (int phase = 0; phase < PHASE_COUNT; phase++)
+            {
+                SetMovement(isRunningBefore ? 6f : 3f, isRunningBefore);
+                yield return Advance(SETTLE_FRAMES);
+
+                soundTimes.Clear();
+                yield return RecordSounds(SETTLE_FRAMES + phase * PHASE_STEP_FRAMES, soundTimes);
+                SetMovement(isRunningAfter ? 6f : 3f, isRunningAfter);
+                yield return RecordSounds(CHANGE_FRAMES, soundTimes);
+
+                Assert.That(soundTimes.Count, Is.GreaterThan(2), "발자국 소리가 나지 않아 간격을 잴 수 없다");
+                bool hasShort = false;
+                bool hasLong = false;
+                for (int soundIndex = 1; soundIndex < soundTimes.Count; soundIndex++)
+                {
+                    float interval = soundTimes[soundIndex] - soundTimes[soundIndex - 1];
+                    hasShort |= interval < shortest;
+                    hasLong |= interval > longest;
+                }
+
+                shortCount += hasShort ? 1 : 0;
+                longCount += hasLong ? 1 : 0;
+            }
+
+            Assert.That(
+                new[] { shortCount, longCount },
+                Is.EqualTo(new[] { 0, 0 }),
+                $"{PHASE_COUNT}번 가운데 한 걸음에 발자국 소리가 두 번 난 횟수 {shortCount}, 한 걸음의 소리가 빠진 횟수 {longCount}");
+        }
+
+        private IEnumerator RecordSounds(int frames, List<float> soundTimes)
+        {
+            for (int frame = 0; frame < frames; frame++)
+            {
+                yield return null;
+                _model.audioSource.resource = null;
+                RenderFrame();
+                if (_model.audioSource.resource != null)
+                {
+                    soundTimes.Add(Time.time);
+                }
+            }
+        }
+
         private IEnumerator AssertSilentAfterStopping(float speed, bool isRunning, string movement)
         {
             int soundCount = 0;
@@ -170,18 +257,23 @@ namespace QuietGrove.Tests.PlayMode
             for (int frame = 0; frame < frames; frame++)
             {
                 yield return null;
-                ModelAnimationViewSystem.Render(_storage.velocities, _storage.runs, Time.deltaTime, _viewContext);
-                TerrainLayerSingletonComponent terrainLayer = new TerrainLayerSingletonComponent();
-                FootstepSoundViewSystem.Render(
-                    _storage.positions,
-                    _storage.velocities,
-                    _storage.runs,
-                    _storage.falls,
-                    in terrainLayer,
-                    new FootstepDefinition[0],
-                    _default,
-                    _viewContext);
+                RenderFrame();
             }
+        }
+
+        private void RenderFrame()
+        {
+            ModelAnimationViewSystem.Render(_storage.velocities, _storage.runs, Time.deltaTime, _viewContext);
+            TerrainLayerSingletonComponent terrainLayer = new TerrainLayerSingletonComponent();
+            FootstepSoundViewSystem.Render(
+                _storage.positions,
+                _storage.velocities,
+                _storage.runs,
+                _storage.falls,
+                in terrainLayer,
+                new FootstepDefinition[0],
+                _default,
+                _viewContext);
         }
 
         private void SetMovement(float speed, bool isRunning)
