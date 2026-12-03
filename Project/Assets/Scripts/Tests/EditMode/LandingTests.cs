@@ -139,6 +139,28 @@ namespace QuietGrove.Tests.EditMode
             Assert.That(highestSpeed, Is.LessThan(6f));
         }
 
+        /// <summary>
+        /// 높은 곳에서 떨어지다 땅 가까이에서 상자의 모서리에 스쳐도 착지로 남는다.
+        /// </summary>
+        [Test]
+        public void HighFallGrazingCornerIsLanding()
+        {
+            CreateEntityAbove(5f);
+            // 발 중심에서 0.2m 옆에 높이 1m의 상자가 있다. _floor의 자식이라 함께 지워진다
+            GameObject box = new GameObject("Box");
+            box.layer = TERRAIN_LAYER;
+            box.transform.SetParent(_floor.transform);
+            box.transform.position = ORIGIN + new Vector3(1.2f, -4.5f, 0f);
+            box.AddComponent<BoxCollider>().size = new Vector3(2f, 1f, 10f);
+
+            Tick(Vector2.zero, MAXIMUM_FALL_TICKS);
+
+            Vector3 offset = _storage.positions.values[0].current - ORIGIN;
+            Assert.That(offset.y, Is.EqualTo(-5f).Within(0.01f), "준비: 바닥에 서지 않았다");
+            Assert.That(offset.x, Is.LessThan(-0.01f), "준비: 모서리에 스쳐 밀려나지 않았다");
+            Assert.That(_landingRecords.Count, Is.EqualTo(1), "5m를 떨어지다 모서리에 스친 뒤 섰는데 착지 기록이 남지 않았다");
+        }
+
         private void CreateEntityAbove(float height, bool hasLandingSetting = true)
         {
             _floor = new GameObject("LandingTests Terrain");
