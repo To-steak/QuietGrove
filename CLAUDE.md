@@ -15,7 +15,7 @@
   - `QuietGrove.UserInterface`: `UnityEngine.UI`, `Unity.TextMeshPro`, `DOTween.Modules`
   - `QuietGrove.Core`: `Unity.InputSystem`
   - `QuietGrove.Tests.EditMode`: `UnityEngine.TestRunner`, `UnityEditor.TestRunner`, `nunit.framework.dll`
-  - `QuietGrove.Tests.PlayMode`: `UnityEngine.TestRunner`, `nunit.framework.dll`
+  - `QuietGrove.Tests.PlayMode`: `UnityEngine.TestRunner`, `Unity.Cinemachine`, `nunit.framework.dll`
   - 나머지 어셈블리는 외부 패키지를 참조하지 않는다. `DOTween.dll`은 Unity가 자동으로 참조해서 적지 않는다.
 
 단어표: 코드에서 부르는 말이다. 새 개념이 생기면 사용자와 정해 더한다.
