@@ -8,7 +8,7 @@ namespace QuietGrove.Components
     [Serializable]
     public struct MoveSpeedSettingComponent
     {
-        // 이동 속도 (m/s)
+        // 달리지 않을 때의 이동 속도 (m/s)
         public float metersPerSecond;
     }
 }

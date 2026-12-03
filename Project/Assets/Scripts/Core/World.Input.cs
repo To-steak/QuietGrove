@@ -15,6 +15,9 @@ namespace QuietGrove.Core
             Quaternion cameraYaw = Quaternion.Euler(0f, _cameraTransform.eulerAngles.y, 0f);
             Vector3 direction = cameraYaw * new Vector3(input.x, 0f, input.y);
             _moveCommand.direction = new Vector2(direction.x, direction.z);
+            _moveCommand.isRunHeld = _inputActions.General.Run.IsPressed();
+
+            _cameraTurnCommand.direction = _inputActions.General.CameraTurn.ReadValue<float>();
         }
     }
 }

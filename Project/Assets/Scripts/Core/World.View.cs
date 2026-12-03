@@ -1,3 +1,4 @@
+using QuietGrove.Definitions;
 using QuietGrove.Presentation.ViewSystems;
 using UnityEngine;
 
@@ -14,7 +15,51 @@ namespace QuietGrove.Core
 
             ModelAttachViewSystem.Render(_storage.modelSettings, _viewContext);
             ModelTransformViewSystem.Render(_storage.positions, _storage.facings, interpolation, _viewContext);
-            ModelAnimationViewSystem.Render(_storage.velocities, _viewContext);
+            CameraTargetTurnViewSystem.Render(in _cameraTurnCommand, in _cameraDefinition.turnSpeed, Time.deltaTime, _viewContext);
+            CameraTargetMoveViewSystem.Render(_storage.inputReceivers, _storage.positions, interpolation, _viewContext);
+            ModelAnimationViewSystem.Render(_storage.velocities, _storage.runs, Time.deltaTime, _viewContext);
+            FootstepSoundViewSystem.Render(
+                _storage.positions,
+                _storage.velocities,
+                _storage.falls,
+                in _terrainLayer,
+                _footstepDefinitions,
+                _defaultFootstepDefinition,
+                _viewContext);
+        }
+
+        // 비어 있어도 게임은 할 수 있어서 시작할 때 한 번 경고만 한다
+        private void WarnMissingFootstepSounds()
+        {
+            if (_defaultFootstepDefinition == null)
+            {
+                Debug.LogWarning("World의 Default Footstep Definition이 비어 있어, 맞는 설정이 없는 땅에서는 발자국 소리가 나지 않는다", this);
+            }
+            else
+            {
+                WarnMissingSound(_defaultFootstepDefinition);
+            }
+
+            for (int definitionIndex = 0; definitionIndex < _footstepDefinitions.Length; definitionIndex++)
+            {
+                FootstepDefinition definition = _footstepDefinitions[definitionIndex];
+                if (definition == null)
+                {
+                    Debug.LogWarning($"World의 Footstep Definitions {definitionIndex}번 칸이 비어 있어 건너뛴다", this);
+                }
+                else
+                {
+                    WarnMissingSound(definition);
+                }
+            }
+        }
+
+        private static void WarnMissingSound(FootstepDefinition definition)
+        {
+            if (definition.sound == null)
+            {
+                Debug.LogWarning("FootstepDefinition의 Sound가 비어 있어, 이 설정을 쓰는 땅에서는 발자국 소리가 나지 않는다", definition);
+            }
         }
     }
 }

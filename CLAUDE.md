@@ -15,7 +15,7 @@
   - `QuietGrove.UserInterface`: `UnityEngine.UI`, `Unity.TextMeshPro`, `DOTween.Modules`
   - `QuietGrove.Core`: `Unity.InputSystem`
   - `QuietGrove.Tests.EditMode`: `UnityEngine.TestRunner`, `UnityEditor.TestRunner`, `nunit.framework.dll`
-  - `QuietGrove.Tests.PlayMode`: `UnityEngine.TestRunner`, `nunit.framework.dll`
+  - `QuietGrove.Tests.PlayMode`: `UnityEngine.TestRunner`, `Unity.Cinemachine`, `Unity.InputSystem`, `nunit.framework.dll`
   - 나머지 어셈블리는 외부 패키지를 참조하지 않는다. `DOTween.dll`은 Unity가 자동으로 참조해서 적지 않는다.
 
 단어표: 코드에서 부르는 말이다. 새 개념이 생기면 사용자와 정해 더한다.
@@ -27,11 +27,15 @@
 | `Speed` | 방향이 없는 빠르기 설정 |
 | `Facing` | 바라보는 방향 (값) |
 | `Turn` | 바라보는 방향을 바꾸는 일 |
+| `Run` | 걷기보다 빠르게 옮기는 일 |
 | `Fall` | 아래로 떨어지는 일 |
 | `Ground` | 발아래의 땅 |
 | `Walkable` | 걸을 수 있는 (턱 높이와 경사의 조건) |
 | `Terrain` | 땅과 장애물 전체 |
 | `Model` | 엔티티를 보여 주는 화면 오브젝트 |
+| `CameraTarget` | 카메라가 따라가는 대상 (화면 오브젝트) |
+| `Footstep` | 걸을 때 발이 땅에 닿는 일 |
+| `PaintedLayer` | Terrain에 칠한 레이어 (Unity의 `TerrainLayer`). 물리 레이어인 `TerrainLayerSingletonComponent`와 다르다 |
 | `Template` | 엔티티를 만들 때 넣는 컴포넌트 묶음 |
 | `arrayIndex` | 컴포넌트 배열의 자리 |
 | `entity` | 엔티티 번호 |
@@ -147,8 +151,6 @@ Claude는 코드, 도구, 기록, 문서를 쓰고, ArtCraft로 영상과 이미
   - 이유: 전체 리뷰는 한 번에 에이전트 토큰이 100만 가까이 든다.
 - 리뷰 원본(`Docs/Reviews/날짜-주제.json`)은 리뷰 도구가 낸 그대로 두고 고치지 않는다.
 - 열린 리뷰 이슈는 테스트로 재현된 `reproduced`뿐이다. 고치지 않은 `reproduced` 테스트는 저장소에서 계속 실패한다. 열린 `reproduced` 이슈 수만큼 실패가 있는 것이 정상이니, 그 테스트를 지우거나 건너뛰게 하지 않는다.
-- 이슈는 그 기능을 만든 브랜치에서, 판정 커밋 뒤에 이슈마다 커밋을 나눠 고친다. 그 브랜치가 이미 main에 머지됐으면 main에서 `fix/issue-<번호>` 브랜치를 만들어 고친다.
-  - 이유: `reproduced` 테스트가 기능 브랜치에 이미 있어서 거기서 바로 확인할 수 있고, 알려진 버그가 main에 들어가지 않는다.
 - 고친 커밋의 메시지에 `Fixes #번호`를 적고, 실패하던 테스트가 통과로 바뀌는지 확인한다.
 - `not-checked`로 닫은 이슈(`rule`, `cleanup`)를 나중에 고치면 판정 라벨을 `fixed-without-test`로 바꾸고 completed로 닫는다.
 - 리뷰 기록이 든 브랜치는 squash나 rebase가 아니라 merge commit으로 합친다. 저장소 설정에서도 squash와 rebase 머지를 막는다.

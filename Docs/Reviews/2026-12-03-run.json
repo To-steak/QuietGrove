@@ -1,0 +1,131 @@
+{
+  "summary": "QuietGrove의 두 커밋 사이 diff를 영역별 리뷰 에이전트로 나눠, 바뀐 코드와 그 참조를 따라 읽고 정해진 JSON 형식으로 지적을 모은다",
+  "agentCount": 1,
+  "logs": [],
+  "result": {
+    "date": "2026-12-03",
+    "base": "e14ac4b",
+    "commit": "dc3110d",
+    "context": "Left Shift를 누르고 있는 동안 달리는 기능을 마쳤다. 정한 것: 스태미나와 달리기 발자국 소리는 이번 범위가 아니다. 이동 입력이 없으면 달리기가 아니다. 가속 없이 바로 빨라지고 느려진다. 공중에서도 같고, 벽에 막혀도 달리기로 본다. 애니메이션은 MoveBlend(0 대기, 1 걷기, 2 달리기) 블렌드 트리이고 애니메이터는 저장소에 없다.",
+    "request": [
+      {
+        "key": "A1",
+        "name": "A1. 달리기",
+        "files": [
+          "Project/Assets/Scripts/Commands/MoveCommand.cs",
+          "Project/Assets/Scripts/Components/Movement/MoveSpeedSettingComponent.cs",
+          "Project/Assets/Scripts/Components/Movement/RunComponent.cs",
+          "Project/Assets/Scripts/Components/Movement/RunSpeedSettingComponent.cs",
+          "Project/Assets/Scripts/Core/World.Input.cs",
+          "Project/Assets/Scripts/Core/World.Spawn.cs",
+          "Project/Assets/Scripts/Core/World.Tick.cs",
+          "Project/Assets/Scripts/Core/World.View.cs",
+          "Project/Assets/Scripts/Definitions/PlayerDefinition.cs",
+          "Project/Assets/Scripts/Entities/EntityKinds.cs",
+          "Project/Assets/Scripts/Entities/EntityStorage.cs",
+          "Project/Assets/Scripts/Entities/EntityTemplate.cs",
+          "Project/Assets/Scripts/Presentation/ViewSystems/ModelAnimationViewSystem.cs",
+          "Project/Assets/Scripts/Systems/Movement/MoveInputSystem.cs"
+        ],
+        "focus": "달리기 상태와 속도가 어긋나는 경우, 빨라진 6m/s에서 MoveSystem과 FallSystem이 깨지는 경우, MoveBlend가 발자국 소리와 맞물리는 부분"
+      }
+    ],
+    "areas": [
+      {
+        "area": "A1. 달리기",
+        "filesRead": [
+          "Project/Assets/Scripts/Commands/MoveCommand.cs",
+          "Project/Assets/Scripts/Components/Movement/MoveSpeedSettingComponent.cs",
+          "Project/Assets/Scripts/Components/Movement/RunComponent.cs",
+          "Project/Assets/Scripts/Components/Movement/RunSpeedSettingComponent.cs",
+          "Project/Assets/Scripts/Core/World.Input.cs",
+          "Project/Assets/Scripts/Core/World.Spawn.cs",
+          "Project/Assets/Scripts/Core/World.Tick.cs",
+          "Project/Assets/Scripts/Core/World.View.cs",
+          "Project/Assets/Scripts/Core/World.cs",
+          "Project/Assets/Scripts/Core/App.cs",
+          "Project/Assets/Scripts/Definitions/PlayerDefinition.cs",
+          "Project/Assets/Scripts/Entities/EntityKinds.cs",
+          "Project/Assets/Scripts/Entities/EntityStorage.cs",
+          "Project/Assets/Scripts/Entities/EntityTemplate.cs",
+          "Project/Assets/Scripts/Presentation/ViewSystems/ModelAnimationViewSystem.cs",
+          "Project/Assets/Scripts/Presentation/ViewSystems/FootstepSoundViewSystem.cs",
+          "Project/Assets/Scripts/Presentation/Views/ModelView.cs",
+          "Project/Assets/Scripts/Systems/Movement/MoveInputSystem.cs",
+          "Project/Assets/Scripts/Systems/Movement/TurnSystem.cs",
+          "Project/Assets/Scripts/Systems/Movement/MoveSystem.cs",
+          "Project/Assets/Scripts/Systems/Movement/FallSystem.cs",
+          "Project/Assets/Scripts/Utilities/BodyShapeUtility.cs",
+          "Project/Assets/Scripts/Utilities/TerrainQueryUtility.cs",
+          "Project/Assets/Definitions/PlayerDefinition.asset"
+        ],
+        "findings": [
+          {
+            "file": "Project/Assets/Scripts/Presentation/ViewSystems/ModelAnimationViewSystem.cs",
+            "line": 50,
+            "category": "bug",
+            "severity": "low",
+            "confidence": "medium",
+            "title": "달리다 멈추면 MoveBlend가 걷기(1)를 지나가, 이미 멈춘 캐릭터에서 걷기 발자국 소리가 날 수 있다",
+            "description": "바뀐 줄 ModelAnimationViewSystem.cs:50은 MoveBlend를 DAMP_TIME 동안 늦게 따라가게 한다. 달리다 멈추면 목표가 2에서 0으로 바뀌고, 값은 1.5~0.5 구간을 지난다. 이 구간에서 걷기 클립의 비중이 0.5 이상이다. FootstepSoundViewSystem은 비중(MINIMUM_WEIGHT 0.5)과 떨어지는 속도만 보고 엔티티가 움직이는지는 보지 않는다. 그래서 이 구간에 걷기 클립의 발자국 이벤트 시점이 걸리면 멈춘 뒤에 소리가 난다. 달리는 동안에는 소리가 없으므로(이번 범위 밖) 멈춘 뒤의 한 번이 더 도드라진다. 전제: 애니메이터가 로컬의 컨트롤러와 같다(블렌드 트리 Threshold 0/1/2, OnFootstep 이벤트는 걷기 클립에만 있고 0.2초와 0.8초). 애니메이터는 저장소에 없어 로컬 파일로 확인했다. 확인하지 못한 고리: SetFloat 감쇠가 이 구간을 지나는 정확한 시간(약 0.1초로 짐작)과, 블렌드 트리에서 이벤트가 불리는 순간의 비중.",
+            "failureScenario": "Left Shift와 W로 달리다가 두 키를 함께 놓는다. 속도는 바로 0이 되지만 MoveBlend는 2에서 0으로 내려가며 1 근처를 지난다. 그때 블렌드 트리의 위상이 걷기 클립의 0.2초나 0.8초 지점을 지나면 footstepWeight가 0.5 이상으로 남는다. 달리는 동안 조용하던 캐릭터가 멈춰 선 뒤 걷기 발자국 소리를 한 번 낸다.",
+            "evidence": "ModelAnimationViewSystem.cs:50 `SetFloat(MOVE_BLEND, moveBlend, DAMP_TIME, deltaTime)`; ModelAnimationViewSystem.cs:17-21 `WALK = 1f`, `RUN = 2f`, `DAMP_TIME = 0.1f`; FootstepSoundViewSystem.cs `if (weight < MINIMUM_WEIGHT ... falls.GetValue(fallIndex).speed != 0f)`(속도를 읽지 않음); ModelView.cs OnFootstep `Mathf.Max(footstepWeight, animationEvent.animatorClipInfo.weight)`; 로컬 Walking@loop.anim의 OnFootstep 이벤트 time 0.2, 0.8, 길이 1.2초"
+          },
+          {
+            "file": "Project/Assets/Scripts/Core/World.Input.cs",
+            "line": 18,
+            "category": "inconsistency",
+            "severity": "low",
+            "confidence": "high",
+            "title": "World가 시작될 때 이미 누르고 있던 Left Shift는 읽히지 않아, 이동은 되는데 달리지 않는다",
+            "description": "World.Input.cs:18은 Run 액션의 IsPressed()로 달리기 키를 누르고 있는지 읽는다. Run은 Button 타입이고 initialStateCheck가 false다(InputActions.inputactions의 새 Run 액션). Input System은 wantsInitialStateCheck가 true인 액션만 켜질 때 이미 눌린 키를 확인하고, Value 타입은 늘 확인한다. 그래서 같은 순간에 켜지는 Move(Value)는 누르고 있던 키를 바로 읽지만, Run은 키를 뗐다 다시 눌러야 읽는다. MoveCommand.isRunHeld의 뜻인 '달리기 키를 누르고 있는지'와도 다르다. 액션은 World.Start에서 켜지고, 규칙상 새 게임은 씬을 다시 불러와 시작한다. 전제: 지금은 씬을 다시 부르는 코드가 없어, 게임을 시작하는 순간에만 생긴다. 문자열로 된 .inputactions 설정이라 참조 도구가 아니라 파일과 Input System 패키지 소스를 직접 읽어 확인했다.",
+            "failureScenario": "Left Shift와 W를 누른 채 게임이 시작되거나 씬이 다시 불린다. 캐릭터는 바로 움직이지만 Shift를 누르고 있는데도 걷기 속도와 걷기 애니메이션으로 나온다. Shift를 뗐다가 다시 눌러야 달린다.",
+            "evidence": "World.Input.cs:18 `_moveCommand.isRunHeld = _inputActions.General.Run.IsPressed();`; InputActions.inputactions의 Run `\"type\": \"Button\"`, `\"initialStateCheck\": false` (Move와 CameraTurn은 `\"type\": \"Value\"`, `\"initialStateCheck\": true`); World.cs Start `_inputActions.General.Enable();`; Input System 패키지 InputAction.cs:675 `type == InputActionType.Value || (m_Flags & ActionFlags.WantsInitialStateCheck) != 0`, InputActionState.cs:1167 `if (bindingStatePtr->wantsInitialStateCheck) SetInitialStateCheckPending(...)`"
+          },
+          {
+            "file": "Project/Assets/Scripts/Systems/Movement/MoveInputSystem.cs",
+            "line": 39,
+            "category": "rule",
+            "severity": "low",
+            "confidence": "high",
+            "title": "걷기와 달리기 중 어느 속도를 쓸지 고르는 계산이 작은 함수가 아니라 Tick 본문에 있다",
+            "description": "architecture.md의 Systems 규칙은 '실제 계산은 컴포넌트와 요청만 받는 작은 함수에 두고, 틱 함수는 대상을 찾아 그 함수를 부르기만 한다'이다. 바뀐 줄 39~48은 Tick 안에서 이동 속도를 꺼내고, isRunning을 다시 읽어 달리기 속도로 덮어쓴다. 동작은 맞다. 바뀌기 전에는 Tick이 대상을 찾아 SetVelocity만 불렀다.",
+            "failureScenario": "동작은 틀리지 않는다. 다만 속도를 고르는 규칙이 저장 구조를 뒤지는 코드와 섞여, 함수 선언만 보고는 속도가 무엇으로 정해지는지 알 수 없다. 스태미나 같은 조건이 더해지면 Tick 본문에 판정이 쌓인다.",
+            "evidence": "MoveInputSystem.cs:39 `float metersPerSecond = moveSpeedSettings.GetValue(moveSpeedIndex).metersPerSecond;`, :44 `if (runs.values[runIndex].isRunning)`, :46 `metersPerSecond = runSpeedSettings.GetValue(runSpeedIndex).metersPerSecond;`; .claude/rules/architecture.md Systems/ 절"
+          }
+        ]
+      }
+    ],
+    "failed": []
+  },
+  "workflowProgress": [
+    {
+      "type": "workflow_phase",
+      "index": 1,
+      "title": "Review"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 1,
+      "label": "diff-review:A1",
+      "phaseIndex": 1,
+      "phaseTitle": "Review",
+      "agentId": "ac381467075927a47",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796296493528,
+      "queuedAt": 1796296493168,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "너는 Unity 6 3인칭 액션 RPG(QuietGrove) 코드의 리뷰어다. 저장소 루트는 현재 작업 디렉터리이고, 작업 트리는 커밋 dc3110d과 같다.\n이번 리뷰는 커밋 e14ac4b에서 dc3110d까지 바뀐 코드만 본다.\n배경:\n- 게임 로직은 고정 시간 간격 틱으로 돈다. 틱 길이는 Project Settings > Time > Fixed Timestep이다.\n- 엔티티는 번호 하나이고, 데이터는 모두 컴포넌트에 있다. EntityStorage가 컴포넌트 종류마다 ComponentArray<T> 하나를 둔다. 배열에 없으면 그 엔티티는 그 컴포넌트를 갖지 않은 것이다. 종류마다 어떤 컴포넌트를 갖는지는 Entities/EntityKinds에 모여 있다.\n- System은 필요한 컴포넌트 배열만 …",
+      "promptFramed": true,
+      "lastProgressAt": 1796296617594,
+      "tokens": 172214,
+      "toolCalls": 17,
+      "durationMs": 124066,
+      "resultPreview": "{\"filesRead\":[\"Project/Assets/Scripts/Commands/MoveCommand.cs\",\"Project/Assets/Scripts/Components/Movement/MoveSpeedSettingComponent.cs\",\"Project/Assets/Scripts/Components/Movement/RunComponent.cs\",\"Project/Assets/Scripts/Components/Movement/RunSpeedSettingComponent.cs\",\"Project/Assets/Scripts/Core/World.Input.cs\",\"Project/Assets/Scripts/Core/World.Spawn.cs\",\"Project/Assets/Scripts/Core/World.Tick…"
+    }
+  ],
+  "totalTokens": 172214,
+  "totalToolCalls": 17
+}

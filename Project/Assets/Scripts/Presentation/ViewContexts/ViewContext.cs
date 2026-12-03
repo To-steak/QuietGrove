@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using QuietGrove.Presentation.Views;
+using UnityEngine;
 
 namespace QuietGrove.Presentation.ViewContexts
 {
@@ -8,6 +9,8 @@ namespace QuietGrove.Presentation.ViewContexts
     /// </summary>
     public class ViewContext
     {
+        // 카메라가 따라가는 대상. 카메라는 이 대상의 회전을 그대로 쓴다
+        public Transform cameraTarget;
         // 모델 프리팹 목록. ModelSettingComponent.prefabIndex가 이 목록의 번호다
         public readonly List<ModelView> modelPrefabs = new List<ModelView>();
         // 엔티티 번호마다 붙어 있는 모델

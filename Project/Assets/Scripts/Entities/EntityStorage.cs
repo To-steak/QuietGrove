@@ -16,6 +16,10 @@ namespace QuietGrove.Entities
         public readonly ComponentArray<FacingComponent> facings = new ComponentArray<FacingComponent>(MAXIMUM_ENTITIES);
         // 이동 속도 설정
         public readonly ComponentArray<MoveSpeedSettingComponent> moveSpeedSettings = new ComponentArray<MoveSpeedSettingComponent>(MAXIMUM_ENTITIES);
+        // 달리기 속도 설정
+        public readonly ComponentArray<RunSpeedSettingComponent> runSpeedSettings = new ComponentArray<RunSpeedSettingComponent>(MAXIMUM_ENTITIES);
+        // 달리는 상태
+        public readonly ComponentArray<RunComponent> runs = new ComponentArray<RunComponent>(MAXIMUM_ENTITIES);
         // 회전 속도 설정
         public readonly ComponentArray<TurnSpeedSettingComponent> turnSpeedSettings = new ComponentArray<TurnSpeedSettingComponent>(MAXIMUM_ENTITIES);
         // 몸 모양 설정
@@ -53,6 +57,8 @@ namespace QuietGrove.Entities
             AddIfPresent(velocities, entity, in template.velocity);
             AddIfPresent(facings, entity, in template.facing);
             AddIfPresent(moveSpeedSettings, entity, in template.moveSpeedSetting);
+            AddIfPresent(runSpeedSettings, entity, in template.runSpeedSetting);
+            AddIfPresent(runs, entity, in template.run);
             AddIfPresent(turnSpeedSettings, entity, in template.turnSpeedSetting);
             AddIfPresent(bodyShapeSettings, entity, in template.bodyShapeSetting);
             AddIfPresent(walkableGroundSettings, entity, in template.walkableGroundSetting);

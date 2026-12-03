@@ -102,6 +102,24 @@ namespace QuietGrove.Core
                     ""processors"": """",
                     ""interactions"": """",
                     ""initialStateCheck"": true
+                },
+                {
+                    ""name"": ""CameraTurn"",
+                    ""type"": ""Value"",
+                    ""id"": ""f3c1878a-08ee-4e5a-8fcf-d60429e76f55"",
+                    ""expectedControlType"": ""Axis"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": true
+                },
+                {
+                    ""name"": ""Run"",
+                    ""type"": ""Button"",
+                    ""id"": ""b39b4c75-936a-4183-b9b2-e2796e32fbfc"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": true
                 }
             ],
             ""bindings"": [
@@ -159,6 +177,50 @@ namespace QuietGrove.Core
                     ""action"": ""Move"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""1D Axis"",
+                    ""id"": ""ef4a1584-da1e-46a0-92fb-581b3d9cae82"",
+                    ""path"": ""1DAxis"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""CameraTurn"",
+                    ""isComposite"": true,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": ""negative"",
+                    ""id"": ""eea46a90-165b-465d-a03f-938c05fd916b"",
+                    ""path"": ""<Keyboard>/q"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""CameraTurn"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": ""positive"",
+                    ""id"": ""7ab5e9b7-c31e-4072-ac7f-01dcbf457900"",
+                    ""path"": ""<Keyboard>/e"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""CameraTurn"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": true
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b81cf7e6-583a-43fa-b984-f341257ded49"",
+                    ""path"": ""<Keyboard>/leftShift"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Run"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
                 }
             ]
         }
@@ -185,6 +247,8 @@ namespace QuietGrove.Core
             // General
             m_General = asset.FindActionMap("General", throwIfNotFound: true);
             m_General_Move = m_General.FindAction("Move", throwIfNotFound: true);
+            m_General_CameraTurn = m_General.FindAction("CameraTurn", throwIfNotFound: true);
+            m_General_Run = m_General.FindAction("Run", throwIfNotFound: true);
         }
 
         ~@InputActions()
@@ -266,6 +330,8 @@ namespace QuietGrove.Core
         private readonly InputActionMap m_General;
         private List<IGeneralActions> m_GeneralActionsCallbackInterfaces = new List<IGeneralActions>();
         private readonly InputAction m_General_Move;
+        private readonly InputAction m_General_CameraTurn;
+        private readonly InputAction m_General_Run;
         /// <summary>
         /// Provides access to input actions defined in input action map "General".
         /// </summary>
@@ -281,6 +347,14 @@ namespace QuietGrove.Core
             /// Provides access to the underlying input action "General/Move".
             /// </summary>
             public InputAction @Move => m_Wrapper.m_General_Move;
+            /// <summary>
+            /// Provides access to the underlying input action "General/CameraTurn".
+            /// </summary>
+            public InputAction @CameraTurn => m_Wrapper.m_General_CameraTurn;
+            /// <summary>
+            /// Provides access to the underlying input action "General/Run".
+            /// </summary>
+            public InputAction @Run => m_Wrapper.m_General_Run;
             /// <summary>
             /// Provides access to the underlying input action map instance.
             /// </summary>
@@ -310,6 +384,12 @@ namespace QuietGrove.Core
                 @Move.started += instance.OnMove;
                 @Move.performed += instance.OnMove;
                 @Move.canceled += instance.OnMove;
+                @CameraTurn.started += instance.OnCameraTurn;
+                @CameraTurn.performed += instance.OnCameraTurn;
+                @CameraTurn.canceled += instance.OnCameraTurn;
+                @Run.started += instance.OnRun;
+                @Run.performed += instance.OnRun;
+                @Run.canceled += instance.OnRun;
             }
 
             /// <summary>
@@ -324,6 +404,12 @@ namespace QuietGrove.Core
                 @Move.started -= instance.OnMove;
                 @Move.performed -= instance.OnMove;
                 @Move.canceled -= instance.OnMove;
+                @CameraTurn.started -= instance.OnCameraTurn;
+                @CameraTurn.performed -= instance.OnCameraTurn;
+                @CameraTurn.canceled -= instance.OnCameraTurn;
+                @Run.started -= instance.OnRun;
+                @Run.performed -= instance.OnRun;
+                @Run.canceled -= instance.OnRun;
             }
 
             /// <summary>
@@ -384,6 +470,20 @@ namespace QuietGrove.Core
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnMove(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "CameraTurn" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnCameraTurn(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Run" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnRun(InputAction.CallbackContext context);
         }
     }
 }

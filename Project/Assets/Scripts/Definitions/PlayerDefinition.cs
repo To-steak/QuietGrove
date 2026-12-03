@@ -12,8 +12,10 @@ namespace QuietGrove.Definitions
     {
         // 화면에 보여 줄 프리팹. 루트에 ModelView가 있어야 한다
         public GameObject modelPrefab;
-        // 이동 속도
+        // 달리지 않을 때의 이동 속도
         public MoveSpeedSettingComponent moveSpeed = new MoveSpeedSettingComponent { metersPerSecond = 5f };
+        // 달리기 속도
+        public RunSpeedSettingComponent runSpeed = new RunSpeedSettingComponent { metersPerSecond = 6f };
         // 회전 속도
         public TurnSpeedSettingComponent turnSpeed = new TurnSpeedSettingComponent { degreesPerSecond = 720f };
         // 몸 모양

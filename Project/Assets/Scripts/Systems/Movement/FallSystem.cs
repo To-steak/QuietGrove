@@ -10,10 +10,14 @@ namespace QuietGrove.Systems
     /// </summary>
     public static class FallSystem
     {
+        // 닿은 면의 반대쪽에서 돌려 보는 각도 (도). 앞에서부터 찾는다
+        private static readonly float[] SLIDE_TURN_DEGREES = { 0f, 60f, -60f };
         // 미끄러질 거리를 절반씩 줄여 보는 최대 횟수. 좁은 틈에서 반대쪽으로 지나치지 않게 한다
         private const int MAXIMUM_SLIDE_HALVINGS = 5;
         // 몸이 모서리에 먼저 닿아도 땅까지 남은 거리가 이보다 짧으면 선 것으로 본다 (m)
         private const float LANDING_TOLERANCE = 0.001f;
+        // 미끄러질 자리를 비교할 때 아래로 보는 최소 거리 (m). 장애물과 띄워 두는 거리보다 커야 한다
+        private const float MINIMUM_SEARCH_DISTANCE = 0.1f;
         // 좁은 틈인지 볼 때 180도를 나누는 방향의 수. 방향마다 양쪽을 본다
         private const int SIDE_DIRECTION_COUNT = 8;
 
@@ -25,7 +29,7 @@ namespace QuietGrove.Systems
         /// <param name="walkableGroundSettings">걸을 수 있는 땅 설정. 읽기만 한다</param>
         /// <param name="terrainLayer">지형 레이어. 읽기만 한다</param>
         /// <param name="falls">떨어지기. 떨어지는 속도를 바꾼다</param>
-        /// <param name="positions">위치. 지금 위치를 바꾼다. 이전 위치는 이번 틱에 걸은 거리를 아는 데 읽는다</param>
+        /// <param name="positions">위치. 지금 위치를 바꾼다. 이전 위치는 이번 틱에 걸은 거리와 올라서는 중인지를 아는 데 읽는다</param>
         public static void Tick(
             IReadOnlyComponentArray<FallSettingComponent> fallSettings,
             IReadOnlyComponentArray<BodyShapeSettingComponent> bodyShapeSettings,
@@ -260,33 +264,40 @@ namespace QuietGrove.Systems
             float slideDistance = fallSetting.slideSpeed * Time.fixedDeltaTime;
             Vector3 movement = position.current - position.previous;
             movement.y = 0f;
+            float limitDistance = Mathf.Max(movement.magnitude, slideDistance);
             Vector3 slide = horizontalNormal / horizontalLength * (slideDistance * Mathf.Abs(normal.y));
-            Vector3 displacement = Vector3.ClampMagnitude(movement + slide, Mathf.Max(movement.magnitude, slideDistance)) - movement;
-            if (displacement.magnitude < ObstacleQueryUtility.MINIMUM_DISTANCE)
-            {
-                // 이미 벗어나는 쪽으로 걷고 있다
-                return true;
-            }
-
             float currentDistance = FindClearFallDistance(position.current, radius, in bodyShape, in walkableGround, in terrainLayer);
-            for (int halvingIndex = 0; halvingIndex <= MAXIMUM_SLIDE_HALVINGS; halvingIndex++)
+
+            // 안쪽으로 꺾인 모서리에서는 한 면에서 멀어져도 다른 면에 걸려 있으므로, 옆으로 돌린 방향도 찾는다
+            for (int turnIndex = 0; turnIndex < SLIDE_TURN_DEGREES.Length; turnIndex++)
             {
-                Vector3 target = ObstacleQueryUtility.FindSlideTarget(
-                    position.current, displacement, radius, in bodyShape, in walkableGround, in terrainLayer);
-                float targetDistance = FindClearFallDistance(target, radius, in bodyShape, in walkableGround, in terrainLayer);
-                if (targetDistance > currentDistance + ObstacleQueryUtility.MINIMUM_DISTANCE)
+                Vector3 turnedSlide = Quaternion.Euler(0f, SLIDE_TURN_DEGREES[turnIndex], 0f) * slide;
+                Vector3 displacement = Vector3.ClampMagnitude(movement + turnedSlide, limitDistance) - movement;
+                if (displacement.magnitude < ObstacleQueryUtility.MINIMUM_DISTANCE)
                 {
-                    position.current = target;
+                    // 이미 벗어나는 쪽으로 걷고 있다
                     return true;
                 }
 
-                displacement *= 0.5f;
+                for (int halvingIndex = 0; halvingIndex <= MAXIMUM_SLIDE_HALVINGS; halvingIndex++)
+                {
+                    Vector3 target = ObstacleQueryUtility.FindSlideTarget(
+                        position.current, displacement, radius, in bodyShape, in walkableGround, in terrainLayer);
+                    float targetDistance = FindClearFallDistance(target, radius, in bodyShape, in walkableGround, in terrainLayer);
+                    if (targetDistance > currentDistance + ObstacleQueryUtility.MINIMUM_DISTANCE)
+                    {
+                        position.current = target;
+                        return true;
+                    }
+
+                    displacement *= 0.5f;
+                }
             }
 
             return false;
         }
 
-        // 몸이나 발이 닿기 전까지 내려갈 수 있는 거리. 턱 높이까지만 본다
+        // 몸이나 발이 닿기 전까지 내려갈 수 있는 거리. 턱 높이까지만 보되, 턱 높이가 낮아도 자리를 비교할 수 있게 조금은 본다
         private static float FindClearFallDistance(
             Vector3 position,
             float radius,
@@ -294,7 +305,7 @@ namespace QuietGrove.Systems
             in WalkableGroundSettingComponent walkableGround,
             in TerrainLayerSingletonComponent terrainLayer)
         {
-            float distance = walkableGround.stepHeight;
+            float distance = Mathf.Max(walkableGround.stepHeight, MINIMUM_SEARCH_DISTANCE);
             if (ObstacleQueryUtility.TryFindObstacle(
                     position, Vector3.down, distance, radius, in bodyShape, in walkableGround, in terrainLayer, out RaycastHit hit))
             {

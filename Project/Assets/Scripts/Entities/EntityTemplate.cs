@@ -15,6 +15,10 @@ namespace QuietGrove.Entities
         public FacingComponent? facing;
         // 이동 속도 설정. null이면 없음
         public MoveSpeedSettingComponent? moveSpeedSetting;
+        // 달리기 속도 설정. null이면 없음
+        public RunSpeedSettingComponent? runSpeedSetting;
+        // 달리는 상태. null이면 없음
+        public RunComponent? run;
         // 회전 속도 설정. null이면 없음
         public TurnSpeedSettingComponent? turnSpeedSetting;
         // 몸 모양 설정. null이면 없음

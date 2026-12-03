@@ -2,6 +2,8 @@
     "name": "QuietGrove.Tests.PlayMode",
     "references": [
         "UnityEngine.TestRunner",
+        "Unity.Cinemachine",
+        "Unity.InputSystem",
         "QuietGrove.Entity",
         "QuietGrove.Systems",
         "QuietGrove.Definitions",

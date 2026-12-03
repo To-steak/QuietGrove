@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c3ee5a5d9738564d99ba2ca56ac91ed, type: 3}
+  m_Name: DirtFootstepDefinition
+  m_EditorClassIdentifier: QuietGrove.Definitions::QuietGrove.Definitions.FootstepDefinition
+  paintedLayers:
+  - {fileID: 8574412962073106934, guid: dd9551f9f04cf2743afb8c9e931b0194, type: 2}
+  sound: {fileID: 6418180475301049370, guid: 44fe9f97549b4794d8c355bfa2f4291b, type: 2}

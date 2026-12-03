@@ -14,6 +14,7 @@ namespace QuietGrove.Entities
         /// <param name="position">시작 위치 (m). 발바닥 기준</param>
         /// <param name="yaw">시작 방향 (도)</param>
         /// <param name="moveSpeedSetting">이동 속도 설정</param>
+        /// <param name="runSpeedSetting">달리기 속도 설정</param>
         /// <param name="turnSpeedSetting">회전 속도 설정</param>
         /// <param name="bodyShapeSetting">몸 모양 설정</param>
         /// <param name="walkableGroundSetting">걸을 수 있는 땅 설정</param>
@@ -24,6 +25,7 @@ namespace QuietGrove.Entities
             Vector3 position,
             float yaw,
             in MoveSpeedSettingComponent moveSpeedSetting,
+            in RunSpeedSettingComponent runSpeedSetting,
             in TurnSpeedSettingComponent turnSpeedSetting,
             in BodyShapeSettingComponent bodyShapeSetting,
             in WalkableGroundSettingComponent walkableGroundSetting,
@@ -36,6 +38,8 @@ namespace QuietGrove.Entities
                 velocity = new VelocityComponent(),
                 facing = new FacingComponent { previousYaw = yaw, currentYaw = yaw },
                 moveSpeedSetting = moveSpeedSetting,
+                runSpeedSetting = runSpeedSetting,
+                run = new RunComponent(),
                 turnSpeedSetting = turnSpeedSetting,
                 bodyShapeSetting = bodyShapeSetting,
                 walkableGroundSetting = walkableGroundSetting,

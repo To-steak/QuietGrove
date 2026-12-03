@@ -16,6 +16,33 @@ namespace QuietGrove.Editor
         private static readonly Color OBSTACLE_COLOR = Color.yellow;
         private const GizmoType ALWAYS = GizmoType.Selected | GizmoType.NonSelected;
 
+        /// <summary>
+        /// 몸 전체를 흰색으로 그린다.
+        /// </summary>
+        /// <param name="position">발바닥의 위치 (m)</param>
+        /// <param name="bodyShape">몸 모양 설정. 읽기만 한다</param>
+        public static void DrawBody(Vector3 position, in BodyShapeSettingComponent bodyShape)
+        {
+            Vector3 bottom = position + Vector3.up * bodyShape.radius;
+            Vector3 top = position + Vector3.up * Mathf.Max(bodyShape.radius, bodyShape.height - bodyShape.radius);
+            DrawCapsule(bottom, top, bodyShape.radius, BODY_COLOR);
+        }
+
+        /// <summary>
+        /// 장애물과 부딪히는 부분을 노란색으로 그린다.
+        /// </summary>
+        /// <param name="position">발바닥의 위치 (m)</param>
+        /// <param name="bodyShape">몸 모양 설정. 읽기만 한다</param>
+        /// <param name="walkableGround">걸을 수 있는 땅 설정. 읽기만 한다</param>
+        public static void DrawObstaclePart(
+            Vector3 position,
+            in BodyShapeSettingComponent bodyShape,
+            in WalkableGroundSettingComponent walkableGround)
+        {
+            BodyShapeUtility.GetObstacleCapsule(position, in bodyShape, in walkableGround, out Vector3 bottom, out Vector3 top);
+            DrawCapsule(bottom, top, bodyShape.radius, OBSTACLE_COLOR);
+        }
+
         // 플레이 중에는 캐릭터가 움직이므로 시작 위치에 그리지 않는다
         [DrawGizmo(ALWAYS)]
         private static void DrawAuthoring(PlayerAuthoring authoring, GizmoType gizmoType)
@@ -56,12 +83,8 @@ namespace QuietGrove.Editor
             in BodyShapeSettingComponent bodyShape,
             in WalkableGroundSettingComponent walkableGround)
         {
-            Vector3 bodyBottom = position + Vector3.up * bodyShape.radius;
-            Vector3 bodyTop = position + Vector3.up * Mathf.Max(bodyShape.radius, bodyShape.height - bodyShape.radius);
-            DrawCapsule(bodyBottom, bodyTop, bodyShape.radius, BODY_COLOR);
-
-            BodyShapeUtility.GetObstacleCapsule(position, in bodyShape, in walkableGround, out Vector3 bottom, out Vector3 top);
-            DrawCapsule(bottom, top, bodyShape.radius, OBSTACLE_COLOR);
+            DrawBody(position, in bodyShape);
+            DrawObstaclePart(position, in bodyShape, in walkableGround);
         }
 
         private static void DrawCapsule(Vector3 bottom, Vector3 top, float radius, Color color)

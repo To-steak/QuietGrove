@@ -37,6 +37,11 @@ namespace QuietGrove.Core
                 return;
             }
 
+            if (_viewContext.modelPrefabs[prefabIndex].audioSource == null)
+            {
+                Debug.LogWarning("ModelView의 Audio Source가 비어 있어 발자국 소리가 나지 않는다", definition.modelPrefab);
+            }
+
             Vector3 position = authoring.transform.position;
             if (TerrainQueryUtility.TryFindGround(
                     position, SPAWN_GROUND_UP_DISTANCE, SPAWN_GROUND_DOWN_DISTANCE, in _terrainLayer, out RaycastHit ground))
@@ -52,6 +57,7 @@ namespace QuietGrove.Core
                 position,
                 authoring.transform.eulerAngles.y,
                 in definition.moveSpeed,
+                in definition.runSpeed,
                 in definition.turnSpeed,
                 in definition.bodyShape,
                 in definition.walkableGround,

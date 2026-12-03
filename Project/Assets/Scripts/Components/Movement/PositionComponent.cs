@@ -7,7 +7,7 @@ namespace QuietGrove.Components
     /// </summary>
     public struct PositionComponent
     {
-        // 이전 틱의 월드 위치 (m). 화면 보간에 쓴다
+        // 이번 틱을 시작할 때의 월드 위치 (m). 화면 보간과, FallSystem이 이번 틱에 걸은 거리와 올라서는 중인지를 아는 데 쓴다
         public Vector3 previous;
         // 지금 틱의 월드 위치 (m)
         public Vector3 current;
