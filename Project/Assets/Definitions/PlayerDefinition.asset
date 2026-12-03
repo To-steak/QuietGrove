@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: QuietGrove.Definitions::QuietGrove.Definitions.PlayerDefinition
   modelPrefab: {fileID: 4530468006302715084, guid: 6e4b0ec49a9880743a6288f9dacfcb6f, type: 3}
   moveSpeed:
-    metersPerSecond: 5
+    metersPerSecond: 3
   turnSpeed:
     degreesPerSecond: 720
   bodyShape:
