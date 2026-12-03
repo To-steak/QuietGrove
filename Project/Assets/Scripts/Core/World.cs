@@ -17,6 +17,8 @@ namespace QuietGrove.Core
         [SerializeField] private TerrainLayerSingletonComponent _terrainLayer;
         [Header("Input")]
         [SerializeField] private Transform _cameraTransform;
+        [Header("Camera")]
+        [SerializeField] private Transform _cameraTarget;
         private readonly EntityStorage _storage = new EntityStorage();
         private readonly ViewContext _viewContext = new ViewContext();
         private InputActions _inputActions;
@@ -29,6 +31,7 @@ namespace QuietGrove.Core
                 return;
             }
 
+            _viewContext.cameraTarget = _cameraTarget;
             _inputActions = new InputActions();
             _inputActions.General.Enable();
             CreatePlayers();
@@ -61,6 +64,12 @@ namespace QuietGrove.Core
             if (_cameraTransform == null)
             {
                 Debug.LogError("World의 Camera Transform이 비어 있어 시작하지 않는다", this);
+                return false;
+            }
+
+            if (_cameraTarget == null)
+            {
+                Debug.LogError("World의 Camera Target이 비어 있어 시작하지 않는다", this);
                 return false;
             }
 

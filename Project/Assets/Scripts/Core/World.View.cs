@@ -14,6 +14,7 @@ namespace QuietGrove.Core
 
             ModelAttachViewSystem.Render(_storage.modelSettings, _viewContext);
             ModelTransformViewSystem.Render(_storage.positions, _storage.facings, interpolation, _viewContext);
+            CameraTargetMoveViewSystem.Render(_storage.inputReceivers, _storage.positions, interpolation, _viewContext);
             ModelAnimationViewSystem.Render(_storage.velocities, _viewContext);
         }
     }
