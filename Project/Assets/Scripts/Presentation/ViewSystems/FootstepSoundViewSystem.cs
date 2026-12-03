@@ -54,7 +54,12 @@ namespace QuietGrove.Presentation.ViewSystems
                 // 빈 설정은 World가 시작할 때 경고한다
                 if (definition != null && definition.sound != null)
                 {
-                    model.audioSource.resource = definition.sound;
+                    // 같은 컨테이너를 다시 넣으면 바로 앞의 소리를 피하는 기록이 지워질 수 있어, 땅이 바뀔 때만 넣는다
+                    if (model.audioSource.resource != definition.sound)
+                    {
+                        model.audioSource.resource = definition.sound;
+                    }
+
                     model.audioSource.Play();
                 }
             }
