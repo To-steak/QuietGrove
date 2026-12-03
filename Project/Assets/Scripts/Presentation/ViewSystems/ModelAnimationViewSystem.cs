@@ -28,7 +28,7 @@ namespace QuietGrove.Presentation.ViewSystems
         /// </summary>
         /// <param name="velocities">속도. 읽기만 한다</param>
         /// <param name="runs">달리는 상태. 읽기만 한다. 없는 엔티티는 움직이면 걷는다</param>
-        /// <param name="falls">떨어지는 상태. 읽기만 한다. 없는 엔티티는 낙하 동작을 하지 않는다</param>
+        /// <param name="falls">떨어지는 상태. 가장 빨랐던 속도를 읽는다. 없는 엔티티는 낙하 동작을 하지 않는다</param>
         /// <param name="landingSettings">착지 설정. 낙하로 보는 최소 속도를 읽는다. 없는 엔티티는 낙하 동작을 하지 않는다</param>
         /// <param name="landingRecords">착지 기록. 읽기만 한다</param>
         /// <param name="deltaTime">지난 프레임부터 흐른 시간 (초)</param>
@@ -46,8 +46,8 @@ namespace QuietGrove.Presentation.ViewSystems
             {
                 bool isFalling = falls.TryGetIndex(pair.Key, out int fallIndex)
                     && landingSettings.TryGetIndex(pair.Key, out int landingSettingIndex)
-                    && falls.GetValue(fallIndex).speed > 0f
-                    && falls.GetValue(fallIndex).speed >= landingSettings.GetValue(landingSettingIndex).minimumFallSpeed;
+                    && falls.GetValue(fallIndex).highestSpeed > 0f
+                    && falls.GetValue(fallIndex).highestSpeed >= landingSettings.GetValue(landingSettingIndex).minimumFallSpeed;
                 pair.Value.animator.SetBool(IS_FALLING, isFalling);
                 if (isFalling)
                 {

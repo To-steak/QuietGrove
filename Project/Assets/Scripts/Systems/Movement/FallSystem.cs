@@ -32,7 +32,7 @@ namespace QuietGrove.Systems
         /// <param name="walkableGroundSettings">걸을 수 있는 땅 설정. 읽기만 한다</param>
         /// <param name="generations">엔티티 번호마다의 세대. 읽기만 한다</param>
         /// <param name="terrainLayer">지형 레이어. 읽기만 한다</param>
-        /// <param name="falls">떨어지기. 떨어지는 속도를 바꾼다</param>
+        /// <param name="falls">떨어지기. 떨어지는 속도와 가장 빨랐던 속도를 바꾼다</param>
         /// <param name="moveLocks">이동 잠금. 착지하면 남은 틱을 채운다. 없는 엔티티는 잠그지 않는다</param>
         /// <param name="positions">위치. 지금 위치를 바꾼다. 이전 위치는 이번 틱에 걸은 거리와 올라서는 중인지를 아는 데 읽는다</param>
         /// <param name="landingRecords">착지 기록. 착지한 엔티티를 더한다</param>
@@ -59,7 +59,7 @@ namespace QuietGrove.Systems
                     continue;
                 }
 
-                float previousSpeed = falls.values[fallIndex].speed;
+                float previousHighestSpeed = falls.values[fallIndex].highestSpeed;
                 Fall(
                     in fallSettings.GetValue(fallSettingIndex),
                     in bodyShapeSettings.GetValue(bodyShapeIndex),
@@ -67,9 +67,10 @@ namespace QuietGrove.Systems
                     in terrainLayer,
                     ref falls.values[fallIndex],
                     ref positions.values[positionIndex]);
+                UpdateHighestSpeed(ref falls.values[fallIndex]);
 
                 if (!landingSettings.TryGetIndex(entity, out int landingSettingIndex)
-                    || !IsLanding(previousSpeed, in falls.values[fallIndex], in landingSettings.GetValue(landingSettingIndex)))
+                    || !IsLanding(previousHighestSpeed, in falls.values[fallIndex], in landingSettings.GetValue(landingSettingIndex)))
                 {
                     continue;
                 }
@@ -85,9 +86,15 @@ namespace QuietGrove.Systems
             }
         }
 
-        private static bool IsLanding(float previousSpeed, in FallComponent fall, in LandingSettingComponent landingSetting)
+        private static void UpdateHighestSpeed(ref FallComponent fall)
         {
-            return previousSpeed > 0f && previousSpeed >= landingSetting.minimumFallSpeed && fall.speed == 0f;
+            fall.highestSpeed = fall.speed == 0f ? 0f : Mathf.Max(fall.highestSpeed, fall.speed);
+        }
+
+        // 서기 바로 전의 속도는 모서리에 닿으면 느려지므로, 가장 빨랐던 속도로 본다
+        private static bool IsLanding(float previousHighestSpeed, in FallComponent fall, in LandingSettingComponent landingSetting)
+        {
+            return previousHighestSpeed > 0f && previousHighestSpeed >= landingSetting.minimumFallSpeed && fall.speed == 0f;
         }
 
         // 다른 이유로 더 길게 잠겨 있으면 줄이지 않는다

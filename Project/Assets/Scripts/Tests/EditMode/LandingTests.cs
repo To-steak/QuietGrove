@@ -161,6 +161,37 @@ namespace QuietGrove.Tests.EditMode
             Assert.That(_landingRecords.Count, Is.EqualTo(1), "5m를 떨어지다 모서리에 스친 뒤 섰는데 착지 기록이 남지 않았다");
         }
 
+        /// <summary>
+        /// 높은 곳에서 가파른 면에 떨어져 길게 미끄러진 뒤 서도 착지로 남고, 가장 빨랐던 속도는 0으로 돌아간다.
+        /// </summary>
+        [Test]
+        public void HighFallThenLongSlideIsLanding()
+        {
+            CreateEntityAbove(8f);
+            // 3m 아래에서 만나 바닥까지 5m를 내려가는 60도 면. _floor의 자식이라 함께 지워진다
+            GameObject slope = new GameObject("Slope");
+            slope.layer = TERRAIN_LAYER;
+            slope.transform.SetParent(_floor.transform);
+            Quaternion rotation = Quaternion.Euler(60f, 0f, 0f);
+            slope.transform.SetPositionAndRotation(ORIGIN + Vector3.down * 3f + rotation * new Vector3(0f, -0.5f, 0f), rotation);
+            slope.AddComponent<BoxCollider>().size = new Vector3(10f, 1f, 20f);
+
+            float speedBeforeLanding = 0f;
+            for (int tickIndex = 0; tickIndex < MAXIMUM_FALL_TICKS && _landingRecords.Count == 0; tickIndex++)
+            {
+                speedBeforeLanding = _storage.falls.values[0].speed;
+                Tick(Vector2.zero, 1);
+            }
+
+            Vector3 offset = _storage.positions.values[0].current - ORIGIN;
+            Assert.That(offset.y, Is.EqualTo(-8f).Within(0.01f), "준비: 바닥에 서지 않았다");
+            Assert.That(offset.z, Is.GreaterThan(2f), "준비: 길게 미끄러지지 않았다");
+            Assert.That(speedBeforeLanding, Is.LessThan(6f), "준비: 서기 전에 느려지지 않았다");
+            Assert.That(_landingRecords.Count, Is.EqualTo(1));
+            Assert.That(_storage.moveLocks.values[0].remainingTicks, Is.EqualTo(LOCK_TICKS));
+            Assert.That(_storage.falls.values[0].highestSpeed, Is.EqualTo(0f));
+        }
+
         private void CreateEntityAbove(float height, bool hasLandingSetting = true)
         {
             _floor = new GameObject("LandingTests Terrain");

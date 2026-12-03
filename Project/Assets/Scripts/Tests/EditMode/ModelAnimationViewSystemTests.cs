@@ -104,9 +104,9 @@ namespace QuietGrove.Tests.EditMode
         }
 
         /// <summary>
-        /// 떨어지는 속도가 설정한 최소 속도 이상일 때만 낙하 동작이 된다.
+        /// 가장 빨랐던 속도가 설정한 최소 속도 이상일 때만 낙하 동작이 된다.
         /// </summary>
-        /// <param name="fallSpeed">떨어지는 속도 (m/s)</param>
+        /// <param name="fallSpeed">떨어지는 속도이자 가장 빨랐던 속도 (m/s)</param>
         /// <param name="isFalling">기대하는 IsFalling</param>
         [TestCase(0f, false)]
         [TestCase(5.8f, false)]
@@ -118,6 +118,20 @@ namespace QuietGrove.Tests.EditMode
             Render(1);
 
             Assert.That(_viewContext.models[0].animator.GetBool(IS_FALLING), Is.EqualTo(isFalling));
+        }
+
+        /// <summary>
+        /// 빠르게 떨어지다 모서리에 닿아 느려져도 낙하 동작이 이어진다.
+        /// </summary>
+        [Test]
+        public void KeepsFallingAfterSlowingDown()
+        {
+            CreateFallingEntity(10f);
+            _storage.falls.values[0].speed = 5f;
+
+            Render(1);
+
+            Assert.That(_viewContext.models[0].animator.GetBool(IS_FALLING), Is.True);
         }
 
         /// <summary>
@@ -147,7 +161,7 @@ namespace QuietGrove.Tests.EditMode
             Render(1);
             _landingRecords.Clear();
 
-            _storage.falls.values[0].speed = 10f;
+            _storage.falls.values[0] = new FallComponent { speed = 10f, highestSpeed = 10f };
             Render(1);
 
             Assert.That(_viewContext.models[0].animator.GetBool(LANDING), Is.False);
@@ -157,7 +171,7 @@ namespace QuietGrove.Tests.EditMode
         {
             _storage.CreateEntity(new EntityTemplate
             {
-                fall = new FallComponent { speed = fallSpeed },
+                fall = new FallComponent { speed = fallSpeed, highestSpeed = fallSpeed },
                 landingSetting = new LandingSettingComponent { minimumFallSpeed = 6f, moveLockTicks = 30 }
             });
         }
