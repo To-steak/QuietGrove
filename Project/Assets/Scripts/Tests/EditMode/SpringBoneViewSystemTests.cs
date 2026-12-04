@@ -247,11 +247,21 @@ namespace QuietGrove.Tests.EditMode
             Assert.That(Vector3.Distance(GetTip(), restTip + new Vector3(0f, 0f, 1f)), Is.LessThan(TOLERANCE));
         }
 
+        // 0.2초 동안 달리다 멈춘 뒤, frameCount 프레임이 지난 끝의 자리. 한 프레임에 순간이동하면 프레임 길이마다 다른 움직임이라 같은 속도로 옮긴다
         private Vector3 GetTipAfterRootMove(float frameSeconds, int frameCount)
         {
+            int moveFrames = Mathf.RoundToInt(0.2f / frameSeconds);
             Render(1, frameSeconds);
-            _model.transform.position += new Vector3(0f, 0f, 1f);
-            Render(frameCount, frameSeconds);
+            for (int frame = 0; frame < frameCount; frame++)
+            {
+                if (frame < moveFrames)
+                {
+                    _model.transform.position += new Vector3(0f, 0f, RUN_SPEED * frameSeconds);
+                }
+
+                Render(1, frameSeconds);
+            }
+
             return GetTip() - _bones[0].position;
         }
 

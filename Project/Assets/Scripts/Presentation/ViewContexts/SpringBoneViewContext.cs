@@ -16,6 +16,12 @@ namespace QuietGrove.Presentation.ViewContexts
         public Vector3[][] restDirections;
         // 쉬는 자세에서 앞 본과 이 본 사이의 거리 (m). 프레임마다 다시 잰다. 첫 칸은 쓰지 않는다
         public float[][] restLengths;
+        // 지난 프레임 끝의 쉬는 방향 (월드, 길이 1). 이번 프레임의 간격들이 지난 프레임과 이번 프레임 사이를 보간한다
+        public Vector3[][] previousFrameRestDirections;
+        // 줄마다 지난 프레임 끝의 뿌리 위치 (월드, m)
+        public Vector3[] previousFrameRootPositions;
+        // 몸 부위마다 지난 프레임 끝의 위치 (월드, m)
+        public Vector3[] previousFrameColliderPositions;
         // 본의 쉬는 자세 로컬 회전. 처음 회전으로 시작하고, 애니메이션이 회전을 바꾸면 그 회전으로 바뀐다
         public Quaternion[][] restLocalRotations;
         // 지난 프레임에 흔들림을 넣은 뒤의 로컬 회전. 이 값과 다르면 애니메이션이 회전을 바꾼 것이다

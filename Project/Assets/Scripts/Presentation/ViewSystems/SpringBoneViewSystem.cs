@@ -41,13 +41,20 @@ namespace QuietGrove.Presentation.ViewSystems
                 float scale = model.transform.lossyScale.x;
                 ResetToRestPose(model.springBoneChains, springBone);
                 springBone.remainingSeconds = Mathf.Min(springBone.remainingSeconds + deltaTime, STEP_SECONDS * MAX_STEPS_PER_FRAME);
+                // 이 프레임이 시작할 때 이미 남아 있던 시간. 계산 횟수를 줄였으면 마지막 간격이 프레임 끝에 오도록 당겨 잡는다
+                float frameStartSeconds = springBone.remainingSeconds - deltaTime;
+                int stepIndex = 0;
                 while (springBone.remainingSeconds >= STEP_SECONDS)
                 {
-                    Step(model.springBoneChains, scale, springBone);
+                    stepIndex++;
+                    // 간격이 프레임 안 어디쯤에서 끝나는지 (0 = 프레임 시작, 1 = 프레임 끝)
+                    float frameProgress = Mathf.Clamp01((stepIndex * STEP_SECONDS - frameStartSeconds) / deltaTime);
+                    Step(model.springBoneChains, scale, frameProgress, springBone);
                     springBone.remainingSeconds -= STEP_SECONDS;
                 }
 
                 ApplyRotations(model.springBoneChains, springBone.remainingSeconds / STEP_SECONDS, springBone);
+                RememberFramePose(model.springBoneChains, springBone);
             }
         }
 
@@ -60,6 +67,8 @@ namespace QuietGrove.Presentation.ViewSystems
                 currentPositions = new Vector3[chainCount][],
                 previousPositions = new Vector3[chainCount][],
                 restDirections = new Vector3[chainCount][],
+                previousFrameRestDirections = new Vector3[chainCount][],
+                previousFrameRootPositions = new Vector3[chainCount],
                 restLengths = new float[chainCount][],
                 restLocalRotations = new Quaternion[chainCount][],
                 writtenLocalRotations = new Quaternion[chainCount][],
@@ -77,6 +86,8 @@ namespace QuietGrove.Presentation.ViewSystems
                 springBone.currentPositions[chainIndex] = new Vector3[boneCount];
                 springBone.previousPositions[chainIndex] = new Vector3[boneCount];
                 springBone.restDirections[chainIndex] = new Vector3[boneCount];
+                springBone.previousFrameRestDirections[chainIndex] = new Vector3[boneCount];
+                springBone.previousFrameRootPositions[chainIndex] = chain.bones[0].position;
                 springBone.restLengths[chainIndex] = new float[boneCount];
                 springBone.restLocalRotations[chainIndex] = new Quaternion[boneCount];
                 springBone.writtenLocalRotations[chainIndex] = new Quaternion[boneCount];
@@ -87,6 +98,10 @@ namespace QuietGrove.Presentation.ViewSystems
                     springBone.previousPositions[chainIndex][boneIndex] = bone.position;
                     springBone.restLocalRotations[chainIndex][boneIndex] = bone.localRotation;
                     springBone.writtenLocalRotations[chainIndex][boneIndex] = bone.localRotation;
+                    if (boneIndex > 0)
+                    {
+                        springBone.previousFrameRestDirections[chainIndex][boneIndex] = (bone.position - chain.bones[boneIndex - 1].position).normalized;
+                    }
                 }
             }
 
@@ -112,6 +127,12 @@ namespace QuietGrove.Presentation.ViewSystems
                     springBone.colliders[usableIndex] = model.springBoneColliders[colliderIndex];
                     usableIndex++;
                 }
+            }
+
+            springBone.previousFrameColliderPositions = new Vector3[colliderCount];
+            for (int colliderIndex = 0; colliderIndex < colliderCount; colliderIndex++)
+            {
+                springBone.previousFrameColliderPositions[colliderIndex] = springBone.colliders[colliderIndex].transform.position;
             }
 
             return springBone;
@@ -186,8 +207,9 @@ namespace QuietGrove.Presentation.ViewSystems
             }
         }
 
-        // 본 끝을 한 간격만큼 움직인다. 쉬는 자세로 당기는 힘과 중력을 받고, 끌림으로 느려지며, 본 길이를 지키고 몸 부위 밖으로 밀려난다
-        private static void Step(SpringBoneChainView[] chains, float scale, SpringBoneViewContext springBone)
+        // 본 끝을 한 간격만큼 움직인다. 쉬는 자세로 당기는 힘과 중력을 받고, 끌림으로 느려지며, 본 길이를 지키고 몸 부위 밖으로 밀려난다.
+        // 뿌리, 쉬는 방향, 몸 부위는 지난 프레임과 이번 프레임 사이를 frameProgress로 보간한다. 한 프레임에 간격이 여럿이어도 뿌리가 간격마다 고르게 움직인다
+        private static void Step(SpringBoneChainView[] chains, float scale, float frameProgress, SpringBoneViewContext springBone)
         {
             for (int chainIndex = 0; chainIndex < chains.Length; chainIndex++)
             {
@@ -199,6 +221,7 @@ namespace QuietGrove.Presentation.ViewSystems
 
                 Vector3[] previousPositions = springBone.previousPositions[chainIndex];
                 Vector3[] restDirections = springBone.restDirections[chainIndex];
+                Vector3[] previousFrameRestDirections = springBone.previousFrameRestDirections[chainIndex];
                 float[] restLengths = springBone.restLengths[chainIndex];
                 SpringBoneChainView chain = chains[chainIndex];
                 SpringBoneDefinition definition = chain.definition;
@@ -207,27 +230,35 @@ namespace QuietGrove.Presentation.ViewSystems
                 float boneRadius = definition.radius * scale;
 
                 previousPositions[0] = currentPositions[0];
-                currentPositions[0] = chain.bones[0].position;
+                currentPositions[0] = Vector3.Lerp(springBone.previousFrameRootPositions[chainIndex], chain.bones[0].position, frameProgress);
                 // 끌림은 뿌리를 따라가는 움직임을 빼고 몸에 대해 흔들리는 움직임만 깎는다. 세상 기준 움직임을 깎으면 달릴 때 끝이 뒤로 젖혀진다
                 Vector3 rootMovement = currentPositions[0] - previousPositions[0];
                 for (int boneIndex = 1; boneIndex < currentPositions.Length; boneIndex++)
                 {
                     Vector3 anchor = currentPositions[boneIndex - 1];
                     float length = restLengths[boneIndex];
-                    Vector3 restPosition = anchor + restDirections[boneIndex] * length;
+                    Vector3 restDirection = GetStepRestDirection(previousFrameRestDirections[boneIndex], restDirections[boneIndex], frameProgress);
+                    Vector3 restPosition = anchor + restDirection * length;
                     Vector3 position = currentPositions[boneIndex];
                     // 되돌리는 힘은 이 본 끝과 같은 때(한 간격 전)의 앞 본 위치로 잰다. 지금 위치로 재면 움직이는 동안 한 간격만큼 앞서 간다
-                    Vector3 previousRestPosition = previousPositions[boneIndex - 1] + restDirections[boneIndex] * length;
+                    Vector3 previousRestPosition = previousPositions[boneIndex - 1] + restDirection * length;
                     Vector3 acceleration = (previousRestPosition - position) * definition.stiffness + gravity;
                     Vector3 movement = position - previousPositions[boneIndex];
                     Vector3 dampedMovement = rootMovement + (movement - rootMovement) * damping;
                     Vector3 next = position + dampedMovement + acceleration * (STEP_SECONDS * STEP_SECONDS);
                     next = KeepLength(anchor, next, restPosition, length);
-                    next = PushOutOfColliders(anchor, next, restPosition, length, boneRadius, scale, springBone.colliders);
+                    next = PushOutOfColliders(anchor, next, restPosition, length, boneRadius, scale, frameProgress, springBone);
                     previousPositions[boneIndex] = position;
                     currentPositions[boneIndex] = next;
                 }
             }
+        }
+
+        private static Vector3 GetStepRestDirection(Vector3 previousFrameDirection, Vector3 direction, float frameProgress)
+        {
+            Vector3 stepDirection = Vector3.Lerp(previousFrameDirection, direction, frameProgress);
+            float length = stepDirection.magnitude;
+            return length > 0f ? stepDirection / length : direction;
         }
 
         private static Vector3 KeepLength(Vector3 anchor, Vector3 position, Vector3 restPosition, float length)
@@ -249,11 +280,13 @@ namespace QuietGrove.Presentation.ViewSystems
             float length,
             float boneRadius,
             float scale,
-            SpringBoneColliderView[] colliders)
+            float frameProgress,
+            SpringBoneViewContext springBone)
         {
+            SpringBoneColliderView[] colliders = springBone.colliders;
             for (int colliderIndex = 0; colliderIndex < colliders.Length; colliderIndex++)
             {
-                Vector3 center = colliders[colliderIndex].transform.position;
+                Vector3 center = Vector3.Lerp(springBone.previousFrameColliderPositions[colliderIndex], colliders[colliderIndex].transform.position, frameProgress);
                 float minimumDistance = colliders[colliderIndex].radius * scale + boneRadius;
                 Vector3 offset = position - center;
                 if (offset.sqrMagnitude >= minimumDistance * minimumDistance)
@@ -297,6 +330,27 @@ namespace QuietGrove.Presentation.ViewSystems
                     bone.rotation = Quaternion.FromToRotation(from, to) * bone.rotation;
                     writtenLocalRotations[boneIndex] = bone.localRotation;
                 }
+            }
+        }
+
+        // 다음 프레임의 간격들이 보간할 수 있게, 이번 프레임의 뿌리, 쉬는 방향, 몸 부위 위치를 남긴다
+        private static void RememberFramePose(SpringBoneChainView[] chains, SpringBoneViewContext springBone)
+        {
+            for (int chainIndex = 0; chainIndex < chains.Length; chainIndex++)
+            {
+                Vector3[] restDirections = springBone.restDirections[chainIndex];
+                if (restDirections == null)
+                {
+                    continue;
+                }
+
+                springBone.previousFrameRootPositions[chainIndex] = chains[chainIndex].bones[0].position;
+                System.Array.Copy(restDirections, springBone.previousFrameRestDirections[chainIndex], restDirections.Length);
+            }
+
+            for (int colliderIndex = 0; colliderIndex < springBone.colliders.Length; colliderIndex++)
+            {
+                springBone.previousFrameColliderPositions[colliderIndex] = springBone.colliders[colliderIndex].transform.position;
             }
         }
     }
