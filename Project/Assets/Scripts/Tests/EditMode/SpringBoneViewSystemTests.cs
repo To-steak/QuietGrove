@@ -124,6 +124,49 @@ namespace QuietGrove.Tests.EditMode
         }
 
         /// <summary>
+        /// 한 프레임에 계산 간격이 두 번 도는 30fps에서도, 같은 속도로 계속 움직이면 끝이 뒤로 젖혀지지 않는다.
+        /// </summary>
+        [Test]
+        public void DoesNotTrailWhileMovingAtLowFrameRate()
+        {
+            const float LOW_FRAME_SECONDS = 1f / 30f;
+            Vector3 restOffset = GetTip() - _bones[0].position;
+
+            for (int frame = 0; frame < SETTLE_FRAMES; frame++)
+            {
+                _model.transform.position += new Vector3(0f, 0f, RUN_SPEED * LOW_FRAME_SECONDS);
+                Render(1, LOW_FRAME_SECONDS);
+            }
+
+            float deviation = Vector3.Distance(GetTip() - _bones[0].position, restOffset);
+            Assert.That(deviation, Is.LessThan(0.01f), $"30fps로 {RUN_SPEED}m/s 등속 이동 중 끝이 쉬는 자리에서 {deviation:F3}m 벗어났다");
+        }
+
+        /// <summary>
+        /// 프레임 길이가 1/60초 근처에서 조금씩 흔들려도, 같은 속도로 계속 움직이면 끝이 프레임마다 떨리지 않는다.
+        /// </summary>
+        [Test]
+        public void DoesNotJitterWhileMovingWithUnevenFrames()
+        {
+            const float FRAME_WOBBLE_SECONDS = 0.0005f;
+            Vector3 restOffset = GetTip() - _bones[0].position;
+            float largestDeviation = 0f;
+
+            for (int frame = 0; frame < SETTLE_FRAMES; frame++)
+            {
+                float frameSeconds = FRAME_SECONDS + (frame % 2 == 0 ? FRAME_WOBBLE_SECONDS : -FRAME_WOBBLE_SECONDS);
+                _model.transform.position += new Vector3(0f, 0f, RUN_SPEED * frameSeconds);
+                Render(1, frameSeconds);
+                if (frame >= SETTLE_FRAMES / 2)
+                {
+                    largestDeviation = Mathf.Max(largestDeviation, Vector3.Distance(GetTip() - _bones[0].position, restOffset));
+                }
+            }
+
+            Assert.That(largestDeviation, Is.LessThan(0.01f), $"프레임 길이가 ±{FRAME_WOBBLE_SECONDS}초 흔들리는 {RUN_SPEED}m/s 등속 이동 중 끝이 쉬는 자리에서 최대 {largestDeviation:F3}m 벗어났다");
+        }
+
+        /// <summary>
         /// 시간이 흐르지 않은 프레임에서도 본이 망가지지 않고 그대로 있다.
         /// </summary>
         [Test]

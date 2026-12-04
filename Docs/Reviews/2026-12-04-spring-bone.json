@@ -1,0 +1,89 @@
+{
+  "summary": "QuietGrove의 두 커밋 사이 diff를 영역별 리뷰 에이전트로 나눠, 바뀐 코드와 그 참조를 따라 읽고 정해진 JSON 형식으로 지적을 모은다",
+  "agentCount": 1,
+  "logs": [],
+  "result": {
+    "date": "2026-12-04",
+    "base": "b4d4b96",
+    "commit": "6ef318e",
+    "context": "유니티짱 스프링 본을 프로젝트 규격(View/ViewSystem/ViewContext/Definition)의 SpringBone으로 바꾼 기능. LateUpdate에서 World.Render 맨 뒤에 불리고, 1/60초 고정 간격으로 계산해 뿌리 기준으로 보간한다. 거리 값은 모델 크기 1 기준으로 적고 모델 크기를 곱한다. 끌림은 뿌리를 따라가는 움직임을 뺀 흔들림에만 건다. 애니메이션이 회전을 바꾼 본은 그 회전을 쉬는 자세로 삼는다.",
+    "request": [
+      {
+        "key": "A1",
+        "name": "A1. Presentation SpringBone",
+        "files": [
+          "Project/Assets/Scripts/Core/World.View.cs",
+          "Project/Assets/Scripts/Definitions/SpringBoneDefinition.cs",
+          "Project/Assets/Scripts/Presentation/ViewContexts/SpringBoneViewContext.cs",
+          "Project/Assets/Scripts/Presentation/ViewContexts/ViewContext.cs",
+          "Project/Assets/Scripts/Presentation/ViewSystems/SpringBoneViewSystem.cs",
+          "Project/Assets/Scripts/Presentation/Views/ModelView.cs",
+          "Project/Assets/Scripts/Presentation/Views/SpringBoneChainView.cs",
+          "Project/Assets/Scripts/Presentation/Views/SpringBoneColliderView.cs"
+        ],
+        "focus": "고정 간격 계산과 보간(fps 무관), 애니메이션 자세 판정(writtenLocalRotations 비교), 끌림·되돌리는 힘이 쓰는 시점의 위치, 길이 유지와 몸 부위 밀어내기 순서, 모델 크기 곱하기, 모델이 사라지거나 바뀔 때 상태가 남는지, 매 프레임 할당"
+      }
+    ],
+    "areas": [
+      {
+        "area": "A1. Presentation SpringBone",
+        "filesRead": [
+          "Project/Assets/Scripts/Core/World.View.cs",
+          "Project/Assets/Scripts/Definitions/SpringBoneDefinition.cs",
+          "Project/Assets/Scripts/Presentation/ViewContexts/SpringBoneViewContext.cs",
+          "Project/Assets/Scripts/Presentation/ViewContexts/ViewContext.cs",
+          "Project/Assets/Scripts/Presentation/ViewSystems/SpringBoneViewSystem.cs",
+          "Project/Assets/Scripts/Presentation/Views/ModelView.cs",
+          "Project/Assets/Scripts/Presentation/Views/SpringBoneChainView.cs",
+          "Project/Assets/Scripts/Presentation/Views/SpringBoneColliderView.cs",
+          "Project/Assets/Scripts/Presentation/ViewSystems/ModelAttachViewSystem.cs",
+          "Project/Assets/Scripts/Tests/EditMode/SpringBoneViewSystemTests.cs"
+        ],
+        "findings": [
+          {
+            "file": "Project/Assets/Scripts/Presentation/ViewSystems/SpringBoneViewSystem.cs",
+            "line": 210,
+            "category": "bug",
+            "severity": "medium",
+            "confidence": "high",
+            "title": "한 프레임 안의 여러 간격이 같은 뿌리 위치를 써서, 계속 움직일 때 흔들림이 fps와 프레임 길이 떨림에 따라 달라진다",
+            "description": "Render(42~48줄)는 프레임마다 뿌리 위치, 쉬는 방향(ResetToRestPose), 몸 부위 위치를 한 번만 잰 뒤 고정 간격 Step을 0~3번 돈다. Step 210줄은 매 간격 `currentPositions[0] = chain.bones[0].position`으로 이 프레임의 뿌리 위치를 그대로 넣는다. 그래서 한 프레임에 간격이 둘 이상이면, 뿌리 움직임 전부가 첫 간격에 몰리고(212줄 rootMovement = 프레임 동안 움직인 거리), 나머지 간격의 rootMovement는 0이 된다. 끌림 보정(223줄)과 되돌리는 힘(220줄), 길이 유지(225줄)가 받는 입력이 '간격마다 고르게 움직이는 뿌리'가 아니라 '프레임마다 뛰는 뿌리'가 된다. 결과는 한 프레임에 간격이 몇 번 도는지에 따라 달라지므로, 설계의 'fps와 상관없이 같다'가 같은 속도로 계속 움직일 때는 맞지 않는다. 60Hz 화면에서도 deltaTime이 조금씩 흔들리면 remainingSeconds가 0 근처를 오가며 간격 0번과 2번이 섞여 같은 일이 생긴다. 테스트 MovesTheSameRegardlessOfFrameLength는 뿌리를 한 번 옮긴 뒤 멈춘 경우만, DoesNotTrailWhileMovingAtConstantSpeed는 정확히 1/60초 프레임만 봐서 이 경우를 잡지 못한다. 확인: Step·ApplyRotations의 보간을 그대로 옮긴 계산(본 3개, 마디 0.1m, stiffness 100, drag 12, 에셋 값과 같음)으로 6m/s 등속 이동을 돌렸다. 끝의 진행 방향 오프셋은 정확한 60fps에서 0, 30fps에서 -0.044m로 계속 뒤로 젖혀짐(줄 길이 0.2m에서 약 13도), 20fps에서 +0.013~+0.046m로 떨림, 60fps에 ±0.5ms 떨림을 주면 -0.039~+0.072m로 프레임마다 튄다. 고치는 방향은 간격마다 지난 프레임의 뿌리(와 쉬는 방향, 몸 부위) 위치에서 이번 프레임 위치로 보간한 값을 쓰는 것이다.",
+            "failureScenario": "플레이어가 6m/s로 달리는 동안 게임이 30fps로 돌면 머리카락·리본 끝이 60fps일 때보다 뒤로 젖혀진 채로 있고, 60Hz 모니터에서도 프레임 시간이 조금씩 흔들리면 달리는 동안 머리카락 끝이 프레임마다 앞뒤로 떨려 보인다.",
+            "evidence": "SpringBoneViewSystem.cs:41-48 `ResetToRestPose(...)` 한 번 뒤 `while (springBone.remainingSeconds >= STEP_SECONDS) { Step(...) }`; :209-212 `previousPositions[0] = currentPositions[0]; currentPositions[0] = chain.bones[0].position; Vector3 rootMovement = currentPositions[0] - previousPositions[0];`; :223 `Vector3 dampedMovement = rootMovement + (movement - rootMovement) * damping;`; :256 몸 부위도 `colliders[colliderIndex].transform.position`을 프레임 값으로 씀; Tests/EditMode/SpringBoneViewSystemTests.cs:112-124(1/60초만), :146-155·:231-236(한 번 옮긴 뒤 멈춤만)"
+          }
+        ]
+      }
+    ],
+    "failed": []
+  },
+  "workflowProgress": [
+    {
+      "type": "workflow_phase",
+      "index": 1,
+      "title": "Review"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 1,
+      "label": "diff-review:A1",
+      "phaseIndex": 1,
+      "phaseTitle": "Review",
+      "agentId": "ad73eccd0770555f3",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796394866516,
+      "queuedAt": 1796394866209,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "너는 Unity 6 3인칭 액션 RPG(QuietGrove) 코드의 리뷰어다. 저장소 루트는 현재 작업 디렉터리이고, 작업 트리는 커밋 6ef318e과 같다.\n이번 리뷰는 커밋 b4d4b96에서 6ef318e까지 바뀐 코드만 본다.\n배경:\n- 게임 로직은 고정 시간 간격 틱으로 돈다. 틱 길이는 Project Settings > Time > Fixed Timestep이다.\n- 엔티티는 번호 하나이고, 데이터는 모두 컴포넌트에 있다. EntityStorage가 컴포넌트 종류마다 ComponentArray<T> 하나를 둔다. 배열에 없으면 그 엔티티는 그 컴포넌트를 갖지 않은 것이다. 종류마다 어떤 컴포넌트를 갖는지는 Entities/EntityKinds에 모여 있다.\n- System은 필요한 컴포넌트 배열만 …",
+      "promptFramed": true,
+      "lastProgressAt": 1796395084719,
+      "tokens": 108150,
+      "toolCalls": 14,
+      "durationMs": 218200,
+      "resultPreview": "{\"filesRead\":[\"Project/Assets/Scripts/Core/World.View.cs\",\"Project/Assets/Scripts/Definitions/SpringBoneDefinition.cs\",\"Project/Assets/Scripts/Presentation/ViewContexts/SpringBoneViewContext.cs\",\"Project/Assets/Scripts/Presentation/ViewContexts/ViewContext.cs\",\"Project/Assets/Scripts/Presentation/ViewSystems/SpringBoneViewSystem.cs\",\"Project/Assets/Scripts/Presentation/Views/ModelView.cs\",\"Project…"
+    }
+  ],
+  "totalTokens": 108150,
+  "totalToolCalls": 14
+}
