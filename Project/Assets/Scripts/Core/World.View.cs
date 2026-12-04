@@ -41,6 +41,8 @@ namespace QuietGrove.Core
                 _footstepDefinitions,
                 _defaultFootstepDefinition,
                 _viewContext);
+            // 모델이 옮겨지고 애니메이션이 적용된 자세를 기준으로 흔들어야 해서 맨 뒤에 둔다
+            SpringBoneViewSystem.Render(Time.deltaTime, _viewContext);
 
             _landingRecords.Clear();
         }

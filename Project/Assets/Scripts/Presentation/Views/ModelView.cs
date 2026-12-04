@@ -11,6 +11,10 @@ namespace QuietGrove.Presentation.Views
         public Animator animator;
         // 발자국 소리를 내는 곳. 비어 있으면 소리를 내지 않는다
         public AudioSource audioSource;
+        // 흔들리는 본의 줄. 비어 있으면 흔들리는 본이 없다
+        public SpringBoneChainView[] springBoneChains = new SpringBoneChainView[0];
+        // SpringBone이 부딪히는 몸 부위. 모든 줄이 모든 몸 부위와 부딪힌다
+        public SpringBoneColliderView[] springBoneColliders = new SpringBoneColliderView[0];
         // 발이 땅에 닿았다는 표시. 그때 애니메이션 클립의 비중(0~1)이고, 0이면 닿지 않았다
         [System.NonSerialized] public float footstepWeight;
 

@@ -15,5 +15,7 @@ namespace QuietGrove.Presentation.ViewContexts
         public readonly List<ModelView> modelPrefabs = new List<ModelView>();
         // 엔티티 번호마다 붙어 있는 모델
         public readonly Dictionary<int, ModelView> models = new Dictionary<int, ModelView>();
+        // 엔티티 번호마다 모델의 SpringBone 상태. 흔들리는 본이 있는 모델만 있다
+        public readonly Dictionary<int, SpringBoneViewContext> springBones = new Dictionary<int, SpringBoneViewContext>();
     }
 }
