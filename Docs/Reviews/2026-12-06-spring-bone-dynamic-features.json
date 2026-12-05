@@ -1,0 +1,79 @@
+{
+  "summary": "QuietGrove의 두 커밋 사이 diff를 영역별 리뷰 에이전트로 나눠, 바뀐 코드와 그 참조를 따라 읽고 정해진 JSON 형식으로 지적을 모은다",
+  "agentCount": 1,
+  "logs": [],
+  "result": {
+    "date": "2026-12-06",
+    "base": "8cf4734",
+    "commit": "32755c5",
+    "context": "Dynamic Bone을 참고서로 삼아 SpringBone에 다섯 기능을 더했다: 줄 위치별 배율 곡선(ChainCurve), 쉬는 방향에서 벗어날 수 있는 최대 각도(maxSwingAngle), 굵기가 다른 캡슐 몸 부위(length, endRadius), 모델이 옮겨진 거리 중 본 끝을 함께 옮기는 비율(inert), 쉬는 자세가 이미 받는 중력 빼기(isRestPoseGravityCanceled). 새 필드의 기본값은 모두 이전 동작과 같아야 한다.",
+    "request": [
+      {
+        "key": "A1",
+        "name": "A1. SpringBone (Definition, Presentation)",
+        "files": [
+          "Project/Assets/Scripts/Definitions/SpringBoneDefinition.cs",
+          "Project/Assets/Scripts/Presentation/ViewContexts/SpringBoneViewContext.cs",
+          "Project/Assets/Scripts/Presentation/ViewSystems/SpringBoneViewSystem.cs",
+          "Project/Assets/Scripts/Presentation/Views/SpringBoneColliderView.cs"
+        ],
+        "focus": "새 필드 기본값에서 이전 동작이 그대로인지, 계산 간격 보간(frameProgress)과 inert의 지난 간격 몫 빼기가 프레임 길이와 상관없이 맞는지, 캡슐 축 두 끝의 보간과 모델 크기 곱하기, 각도 제한·본 길이·몸 부위 밀어내기의 순서, 매 간격 도는 코드의 할당과 비용(AnimationCurve.Evaluate, Vector3.Angle)"
+      }
+    ],
+    "areas": [
+      {
+        "area": "A1. SpringBone (Definition, Presentation)",
+        "filesRead": [
+          "Project/Assets/Scripts/Definitions/SpringBoneDefinition.cs",
+          "Project/Assets/Scripts/Presentation/ViewContexts/SpringBoneViewContext.cs",
+          "Project/Assets/Scripts/Presentation/ViewSystems/SpringBoneViewSystem.cs",
+          "Project/Assets/Scripts/Presentation/Views/SpringBoneColliderView.cs"
+        ],
+        "findings": [
+          {
+            "file": "Project/Assets/Scripts/Presentation/ViewSystems/SpringBoneViewSystem.cs",
+            "line": 253,
+            "category": "cleanup",
+            "severity": "low",
+            "confidence": "high",
+            "title": "ChainCurve 다섯 개를 간격마다 본마다 다시 Evaluate한다",
+            "description": "바뀐 줄 SpringBoneViewSystem.cs:252-257은 간격(Step)마다 본마다 AnimationCurve.Evaluate를 다섯 번 부르고, Step 앞의 GetChainLength(239)로 줄 길이도 간격마다 다시 더한다. chainPosition은 restLengths로만 정해지고, restLengths는 ResetToRestPose(207-213)에서 프레임마다 한 번만 바뀐다. 그래서 한 프레임에 간격이 여럿(최대 3)이면 같은 값을 그만큼 다시 계산한다. 곡선 자체는 게임 중에 바뀌지 않으므로, 본 길이가 거의 그대로인 보통의 경우에는 매번 같은 값이 나온다. Evaluate는 네이티브 호출이라 할당은 없고 결과도 맞다. 비용만 쌓인다(줄 수 × 본 수 × 간격 수 × 5회). 기본값 동작이 바뀌는지와 inert 계산, 캡슐 보간, 각도 제한 순서도 따라가 봤는데 잘못은 찾지 못했다. 새 필드가 기본값이면 carried=0, 중력 배율=1, 각도 제한을 건너뜀, length 0이면 start=end=중심이고 반지름은 radius라서 이전 식과 같다. inert는 지난 간격의 몫(previousStepModelMovement*inert)을 빼서 프레임 길이와 상관없이 맞다.",
+            "failureScenario": "60Hz보다 낮은 프레임률(예: 20fps)에서는 프레임마다 간격이 3번 돈다. 이때 SpringBone이 많은 모델은 줄마다 본마다 Evaluate를 15번 부른다. 한 번만 계산해도 결과는 같다. 동작은 맞고 프레임 비용만 는다.",
+            "evidence": "SpringBoneViewSystem.cs:239 `float chainLength = GetChainLength(restLengths);`, :253-257 `definition.stiffnessChainCurve.Evaluate(chainPosition)` 외 4개 곡선, :47 `while (springBone.remainingSeconds >= STEP_SECONDS)` (한 프레임에 Step을 여러 번 부름), :207-213 restLengths는 프레임마다 한 번만 갱신됨"
+          }
+        ]
+      }
+    ],
+    "failed": []
+  },
+  "workflowProgress": [
+    {
+      "type": "workflow_phase",
+      "index": 1,
+      "title": "Review"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 1,
+      "label": "diff-review:A1",
+      "phaseIndex": 1,
+      "phaseTitle": "Review",
+      "agentId": "a0bc4381f288df1f8",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1796498353499,
+      "queuedAt": 1796498353246,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "너는 Unity 6 3인칭 액션 RPG(QuietGrove) 코드의 리뷰어다. 저장소 루트는 현재 작업 디렉터리이고, 작업 트리는 커밋 32755c5과 같다.\n이번 리뷰는 커밋 8cf4734에서 32755c5까지 바뀐 코드만 본다.\n배경:\n- 게임 로직은 고정 시간 간격 틱으로 돈다. 틱 길이는 Project Settings > Time > Fixed Timestep이다.\n- 엔티티는 번호 하나이고, 데이터는 모두 컴포넌트에 있다. EntityStorage가 컴포넌트 종류마다 ComponentArray<T> 하나를 둔다. 배열에 없으면 그 엔티티는 그 컴포넌트를 갖지 않은 것이다. 종류마다 어떤 컴포넌트를 갖는지는 Entities/EntityKinds에 모여 있다.\n- System은 필요한 컴포넌트 배열만 …",
+      "promptFramed": true,
+      "lastProgressAt": 1796498492245,
+      "tokens": 106603,
+      "toolCalls": 6,
+      "durationMs": 138741,
+      "resultPreview": "{\"filesRead\":[\"Project/Assets/Scripts/Definitions/SpringBoneDefinition.cs\",\"Project/Assets/Scripts/Presentation/ViewContexts/SpringBoneViewContext.cs\",\"Project/Assets/Scripts/Presentation/ViewSystems/SpringBoneViewSystem.cs\",\"Project/Assets/Scripts/Presentation/Views/SpringBoneColliderView.cs\"],\"findings\":[{\"file\":\"Project/Assets/Scripts/Presentation/ViewSystems/SpringBoneViewSystem.cs\",\"line\":253…"
+    }
+  ],
+  "totalTokens": 106603,
+  "totalToolCalls": 6
+}
