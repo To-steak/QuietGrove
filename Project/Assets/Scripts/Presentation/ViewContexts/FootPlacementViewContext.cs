@@ -17,5 +17,21 @@ namespace QuietGrove.Presentation.ViewContexts
         public Transform[] feet;
         // 다리마다 지금 발을 옮긴 높이 (m). 위가 양수이고, 프레임마다 땅 높이 차이를 향해 따라간다
         public float[] footHeightOffsets;
+        // 애니메이션이 정한 골반의 로컬 위치. 애니메이터가 본을 쓰지 않은 프레임(화면 밖 등)에는 이 값으로 되돌린 뒤 맞춘다
+        public Vector3 animatedHipsLocalPosition;
+        // 지난 프레임에 맞춘 뒤의 골반 로컬 위치. 이 값과 다르면 애니메이터가 골반을 새로 쓴 것이다
+        public Vector3 writtenHipsLocalPosition;
+        // 다리마다 애니메이션이 정한 허벅지의 로컬 회전
+        public readonly Quaternion[] animatedUpperLegLocalRotations = new Quaternion[2];
+        // 다리마다 지난 프레임에 맞춘 뒤의 허벅지 로컬 회전. 처음에는 어떤 회전과도 같지 않은 0이다
+        public readonly Quaternion[] writtenUpperLegLocalRotations = new Quaternion[2];
+        // 다리마다 애니메이션이 정한 무릎의 로컬 회전
+        public readonly Quaternion[] animatedLowerLegLocalRotations = new Quaternion[2];
+        // 다리마다 지난 프레임에 맞춘 뒤의 무릎 로컬 회전. 처음에는 어떤 회전과도 같지 않은 0이다
+        public readonly Quaternion[] writtenLowerLegLocalRotations = new Quaternion[2];
+        // 다리마다 애니메이션이 정한 발목의 로컬 회전
+        public readonly Quaternion[] animatedFootLocalRotations = new Quaternion[2];
+        // 다리마다 지난 프레임에 맞춘 뒤의 발목 로컬 회전. 처음에는 어떤 회전과도 같지 않은 0이다
+        public readonly Quaternion[] writtenFootLocalRotations = new Quaternion[2];
     }
 }

@@ -61,6 +61,7 @@ namespace QuietGrove.Presentation.ViewSystems
                 float scale = model.transform.lossyScale.x;
                 float followRate = 1f - Mathf.Exp(-definition.followSpeed * deltaTime);
 
+                RestoreAnimatedPose(footPlacement);
                 // 몸을 낮추면 발도 따라 내려가므로, 애니메이션이 정한 발의 자세를 먼저 적어 둔다
                 Vector3 leftAnimatedPosition = footPlacement.feet[LEFT].position;
                 Vector3 rightAnimatedPosition = footPlacement.feet[RIGHT].position;
@@ -76,6 +77,7 @@ namespace QuietGrove.Presentation.ViewSystems
 
                 PlaceFoot(footPlacement, LEFT, leftAnimatedPosition, leftAnimatedRotation, leftGroundNormal, modelPosition, scale, definition, model.transform.forward);
                 PlaceFoot(footPlacement, RIGHT, rightAnimatedPosition, rightAnimatedRotation, rightGroundNormal, modelPosition, scale, definition, model.transform.forward);
+                RememberWrittenPose(footPlacement);
             }
         }
 
@@ -107,6 +109,54 @@ namespace QuietGrove.Presentation.ViewSystems
             }
 
             return footPlacement;
+        }
+
+        // 애니메이터가 이번 프레임에 쓰지 않아 지난 프레임에 맞춘 자세가 남은 본은 애니메이션 자세로 되돌리고, 새로 쓴 본은 그 자세를 적어 둔다
+        private static void RestoreAnimatedPose(FootPlacementViewContext footPlacement)
+        {
+            Transform hips = footPlacement.hips;
+            if (hips.localPosition.Equals(footPlacement.writtenHipsLocalPosition))
+            {
+                hips.localPosition = footPlacement.animatedHipsLocalPosition;
+            }
+            else
+            {
+                footPlacement.animatedHipsLocalPosition = hips.localPosition;
+            }
+
+            for (int legIndex = LEFT; legIndex <= RIGHT; legIndex++)
+            {
+                RestoreAnimatedLocalRotation(
+                    footPlacement.upperLegs[legIndex], legIndex, footPlacement.writtenUpperLegLocalRotations, footPlacement.animatedUpperLegLocalRotations);
+                RestoreAnimatedLocalRotation(
+                    footPlacement.lowerLegs[legIndex], legIndex, footPlacement.writtenLowerLegLocalRotations, footPlacement.animatedLowerLegLocalRotations);
+                RestoreAnimatedLocalRotation(
+                    footPlacement.feet[legIndex], legIndex, footPlacement.writtenFootLocalRotations, footPlacement.animatedFootLocalRotations);
+            }
+        }
+
+        private static void RestoreAnimatedLocalRotation(Transform bone, int legIndex, Quaternion[] writtenLocalRotations, Quaternion[] animatedLocalRotations)
+        {
+            if (bone.localRotation.Equals(writtenLocalRotations[legIndex]))
+            {
+                bone.localRotation = animatedLocalRotations[legIndex];
+            }
+            else
+            {
+                animatedLocalRotations[legIndex] = bone.localRotation;
+            }
+        }
+
+        // 맞춘 뒤의 자세를 적어 두어, 다음 프레임에 애니메이터가 본을 새로 썼는지 알 수 있게 한다
+        private static void RememberWrittenPose(FootPlacementViewContext footPlacement)
+        {
+            footPlacement.writtenHipsLocalPosition = footPlacement.hips.localPosition;
+            for (int legIndex = LEFT; legIndex <= RIGHT; legIndex++)
+            {
+                footPlacement.writtenUpperLegLocalRotations[legIndex] = footPlacement.upperLegs[legIndex].localRotation;
+                footPlacement.writtenLowerLegLocalRotations[legIndex] = footPlacement.lowerLegs[legIndex].localRotation;
+                footPlacement.writtenFootLocalRotations[legIndex] = footPlacement.feet[legIndex].localRotation;
+            }
         }
 
         // 발아래 땅을 찾아, 발을 옮긴 높이가 땅 높이 차이를 따라가게 한다. 찾은 땅의 법선을 돌려주고, 맞출 땅이 없으면 위쪽을 돌려준다
