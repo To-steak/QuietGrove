@@ -112,6 +112,30 @@ namespace QuietGrove.Tests.EditMode
         }
 
         /// <summary>
+        /// 리뷰 지적 1: 애니메이터가 본을 다시 쓰지 않는 프레임(화면 밖 Cull Update Transforms)이 이어져도,
+        /// 골반과 발은 땅 높이 차이만큼만 옮겨지고 프레임마다 쌓이지 않는다.
+        /// </summary>
+        [Test]
+        public void DoesNotAccumulateWhenAnimatorSkipsPose()
+        {
+            CreateGround(new Vector3(-1f, -0.1f, 0f), new Vector3(2f, 1f, 4f));
+            CreateGround(new Vector3(1f, 0f, 0f), new Vector3(2f, 1f, 4f));
+
+            Render(LONG_FRAME_SECONDS);
+            // 애니메이터가 자세를 다시 쓰지 않은 채 다음 프레임을 그린다
+            Render(LONG_FRAME_SECONDS);
+
+            Assert.That(
+                _footPlacement.hips.position.y - _animatedHips.y,
+                Is.EqualTo(-0.1f).Within(TOLERANCE),
+                "애니메이터가 자세를 쓰지 않은 두 번째 프레임에 골반이 한 번 더 낮아졌다");
+            Assert.That(
+                _footPlacement.feet[LEFT].position.y - _leftAnimatedFoot.y,
+                Is.EqualTo(-0.1f).Within(TOLERANCE),
+                "애니메이터가 자세를 쓰지 않은 두 번째 프레임에 낮은 쪽 발이 한 번 더 내려갔다");
+        }
+
+        /// <summary>
         /// 한 발 아래 땅이 높으면 그 발만 높이 차이만큼 올라가고, 몸은 그대로다.
         /// </summary>
         [Test]
