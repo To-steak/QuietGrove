@@ -18,6 +18,18 @@ namespace QuietGrove.Presentation.ViewContexts
         public float[][] restLengths;
         // 지난 프레임 끝의 쉬는 방향 (월드, 길이 1). 이번 프레임의 간격들이 지난 프레임과 이번 프레임 사이를 보간한다
         public Vector3[][] previousFrameRestDirections;
+        // 이번 프레임에 본마다 쓰는 되돌리는 세기 (1/s²). ChainCurve를 곱한 값이고, 프레임마다 한 번 계산한다. 첫 칸은 쓰지 않는다
+        public float[][] boneStiffnesses;
+        // 이번 프레임에 본마다 한 간격 동안 남기는 흔들림 속도의 비율 (0~1). drag와 ChainCurve로 구한다. 첫 칸은 쓰지 않는다
+        public float[][] boneDampings;
+        // 이번 프레임에 본마다 쓰는 본 끝의 반지름 (m, 모델 크기를 곱한 값). 첫 칸은 쓰지 않는다
+        public float[][] boneRadii;
+        // 이번 프레임에 본마다 쓰는 최대 각도 (도). 첫 칸은 쓰지 않는다
+        public float[][] boneMaxSwingAngles;
+        // 이번 프레임에 본마다 쓰는 inert (0~1). 첫 칸은 쓰지 않는다
+        public float[][] boneInerts;
+        // 줄마다 이번 프레임의 중력 가속도 (월드, m/s²). 모델 크기와 쉬는 자세 중력 빼기를 반영했다
+        public Vector3[] gravities;
         // 줄마다 처음 자세에서 뿌리 본이 본 아래쪽 (뿌리 본의 로컬, 길이 1). 쉬는 자세가 이미 받는 중력을 뺄 때 쓴다
         public Vector3[] restPoseLocalGravityDirections;
         // 줄마다 지난 프레임 끝의 뿌리 위치 (월드, m)

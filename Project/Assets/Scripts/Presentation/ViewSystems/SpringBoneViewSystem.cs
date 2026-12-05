@@ -43,6 +43,12 @@ namespace QuietGrove.Presentation.ViewSystems
                 springBone.remainingSeconds = Mathf.Min(springBone.remainingSeconds + deltaTime, STEP_SECONDS * MAX_STEPS_PER_FRAME);
                 // 이 프레임이 시작할 때 이미 남아 있던 시간. 계산 횟수를 줄였으면 마지막 간격이 프레임 끝에 오도록 당겨 잡는다
                 float frameStartSeconds = springBone.remainingSeconds - deltaTime;
+                // 곡선과 중력 비율은 쉬는 자세로만 정해져 간격마다 같으므로, 이 프레임에 간격이 돌 때 한 번만 계산한다
+                if (springBone.remainingSeconds >= STEP_SECONDS)
+                {
+                    CalculateBoneSettings(model.springBoneChains, scale, springBone);
+                }
+
                 int stepIndex = 0;
                 while (springBone.remainingSeconds >= STEP_SECONDS)
                 {
@@ -75,6 +81,12 @@ namespace QuietGrove.Presentation.ViewSystems
                 previousFrameRestDirections = new Vector3[chainCount][],
                 previousFrameRootPositions = new Vector3[chainCount],
                 restPoseLocalGravityDirections = new Vector3[chainCount],
+                boneStiffnesses = new float[chainCount][],
+                boneDampings = new float[chainCount][],
+                boneRadii = new float[chainCount][],
+                boneMaxSwingAngles = new float[chainCount][],
+                boneInerts = new float[chainCount][],
+                gravities = new Vector3[chainCount],
                 restLengths = new float[chainCount][],
                 restLocalRotations = new Quaternion[chainCount][],
                 writtenLocalRotations = new Quaternion[chainCount][],
@@ -98,6 +110,11 @@ namespace QuietGrove.Presentation.ViewSystems
                 springBone.previousFrameRootPositions[chainIndex] = chain.bones[0].position;
                 springBone.restPoseLocalGravityDirections[chainIndex] = chain.bones[0].InverseTransformDirection(Vector3.down);
                 springBone.restLengths[chainIndex] = new float[boneCount];
+                springBone.boneStiffnesses[chainIndex] = new float[boneCount];
+                springBone.boneDampings[chainIndex] = new float[boneCount];
+                springBone.boneRadii[chainIndex] = new float[boneCount];
+                springBone.boneMaxSwingAngles[chainIndex] = new float[boneCount];
+                springBone.boneInerts[chainIndex] = new float[boneCount];
                 springBone.restLocalRotations[chainIndex] = new Quaternion[boneCount];
                 springBone.writtenLocalRotations[chainIndex] = new Quaternion[boneCount];
                 for (int boneIndex = 0; boneIndex < boneCount; boneIndex++)
@@ -217,7 +234,7 @@ namespace QuietGrove.Presentation.ViewSystems
         // 본 끝을 한 간격만큼 움직인다. 쉬는 자세로 당기는 힘과 중력을 받고, 끌림으로 느려지며, 본 길이를 지키고 몸 부위 밖으로 밀려난다.
         // 쉬는 방향에서 최대 각도보다 벌어지면 그 각도로 돌려 놓는다. 몸 부위 밀어내기는 그 뒤라 각도 제한보다 우선한다.
         // 모델이 이 간격에 옮겨진 거리(modelMovement) 중 inert의 비율만큼은 본 끝을 그대로 함께 옮긴다.
-        // 되돌리는 힘, 끌림, 반지름, 최대 각도, inert에는 줄의 위치에서 읽은 ChainCurve 값을 곱한다.
+        // 되돌리는 힘, 끌림, 반지름, 최대 각도, inert와 중력은 이 프레임에 CalculateBoneSettings가 구해 둔 값을 쓴다.
         // 뿌리, 쉬는 방향, 몸 부위는 지난 프레임과 이번 프레임 사이를 frameProgress로 보간한다. 한 프레임에 간격이 여럿이어도 뿌리가 간격마다 고르게 움직인다
         private static void Step(SpringBoneChainView[] chains, float scale, float frameProgress, Vector3 modelMovement, SpringBoneViewContext springBone)
         {
@@ -234,10 +251,12 @@ namespace QuietGrove.Presentation.ViewSystems
                 Vector3[] previousFrameRestDirections = springBone.previousFrameRestDirections[chainIndex];
                 float[] restLengths = springBone.restLengths[chainIndex];
                 SpringBoneChainView chain = chains[chainIndex];
-                SpringBoneDefinition definition = chain.definition;
-                Vector3 gravity = Vector3.down * (definition.gravity * scale * GetGravityRatio(chain, springBone.restPoseLocalGravityDirections[chainIndex]));
-                float chainLength = GetChainLength(restLengths);
-                float lengthFromRoot = 0f;
+                float[] boneStiffnesses = springBone.boneStiffnesses[chainIndex];
+                float[] boneDampings = springBone.boneDampings[chainIndex];
+                float[] boneRadii = springBone.boneRadii[chainIndex];
+                float[] boneMaxSwingAngles = springBone.boneMaxSwingAngles[chainIndex];
+                float[] boneInerts = springBone.boneInerts[chainIndex];
+                Vector3 gravity = springBone.gravities[chainIndex];
 
                 previousPositions[0] = currentPositions[0];
                 currentPositions[0] = Vector3.Lerp(springBone.previousFrameRootPositions[chainIndex], chain.bones[0].position, frameProgress);
@@ -247,14 +266,11 @@ namespace QuietGrove.Presentation.ViewSystems
                 {
                     Vector3 anchor = currentPositions[boneIndex - 1];
                     float length = restLengths[boneIndex];
-                    lengthFromRoot += length;
-                    // 줄의 위치 (0 = 뿌리, 1 = 끝)
-                    float chainPosition = chainLength > 0f ? lengthFromRoot / chainLength : 0f;
-                    float stiffness = definition.stiffness * definition.stiffnessChainCurve.Evaluate(chainPosition);
-                    float damping = Mathf.Max(0f, 1f - definition.drag * definition.dragChainCurve.Evaluate(chainPosition) * STEP_SECONDS);
-                    float boneRadius = definition.radius * definition.radiusChainCurve.Evaluate(chainPosition) * scale;
-                    float maxSwingAngle = definition.maxSwingAngle * definition.maxSwingAngleChainCurve.Evaluate(chainPosition);
-                    float inert = definition.inert * definition.inertChainCurve.Evaluate(chainPosition);
+                    float stiffness = boneStiffnesses[boneIndex];
+                    float damping = boneDampings[boneIndex];
+                    float boneRadius = boneRadii[boneIndex];
+                    float maxSwingAngle = boneMaxSwingAngles[boneIndex];
+                    float inert = boneInerts[boneIndex];
                     Vector3 restDirection = GetStepRestDirection(previousFrameRestDirections[boneIndex], restDirections[boneIndex], frameProgress);
                     Vector3 restPosition = anchor + restDirection * length;
                     Vector3 position = currentPositions[boneIndex];
@@ -272,6 +288,36 @@ namespace QuietGrove.Presentation.ViewSystems
                     next = PushOutOfColliders(anchor, next, restPosition, length, boneRadius, scale, frameProgress, springBone);
                     previousPositions[boneIndex] = position;
                     currentPositions[boneIndex] = next;
+                }
+            }
+        }
+
+        // 본마다 ChainCurve를 곱한 수치와 줄마다 중력을 구해 둔다. 쉬는 자세로 되돌린 뒤에 불러야 한다.
+        // 줄의 위치는 뿌리부터 그 본까지의 길이를 줄 전체 길이로 나눈 값이다 (0 = 뿌리, 1 = 끝)
+        private static void CalculateBoneSettings(SpringBoneChainView[] chains, float scale, SpringBoneViewContext springBone)
+        {
+            for (int chainIndex = 0; chainIndex < chains.Length; chainIndex++)
+            {
+                float[] restLengths = springBone.restLengths[chainIndex];
+                if (restLengths == null)
+                {
+                    continue;
+                }
+
+                SpringBoneChainView chain = chains[chainIndex];
+                SpringBoneDefinition definition = chain.definition;
+                springBone.gravities[chainIndex] = Vector3.down * (definition.gravity * scale * GetGravityRatio(chain, springBone.restPoseLocalGravityDirections[chainIndex]));
+                float chainLength = GetChainLength(restLengths);
+                float lengthFromRoot = 0f;
+                for (int boneIndex = 1; boneIndex < restLengths.Length; boneIndex++)
+                {
+                    lengthFromRoot += restLengths[boneIndex];
+                    float chainPosition = chainLength > 0f ? lengthFromRoot / chainLength : 0f;
+                    springBone.boneStiffnesses[chainIndex][boneIndex] = definition.stiffness * definition.stiffnessChainCurve.Evaluate(chainPosition);
+                    springBone.boneDampings[chainIndex][boneIndex] = Mathf.Max(0f, 1f - definition.drag * definition.dragChainCurve.Evaluate(chainPosition) * STEP_SECONDS);
+                    springBone.boneRadii[chainIndex][boneIndex] = definition.radius * definition.radiusChainCurve.Evaluate(chainPosition) * scale;
+                    springBone.boneMaxSwingAngles[chainIndex][boneIndex] = definition.maxSwingAngle * definition.maxSwingAngleChainCurve.Evaluate(chainPosition);
+                    springBone.boneInerts[chainIndex][boneIndex] = definition.inert * definition.inertChainCurve.Evaluate(chainPosition);
                 }
             }
         }
