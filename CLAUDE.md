@@ -40,7 +40,11 @@
 | `PaintedLayer` | Terrain에 칠한 레이어 (Unity의 `TerrainLayer`). 물리 레이어인 `TerrainLayerSingletonComponent`와 다르다 |
 | `SpringBone` | 몸을 따라 늦게 흔들리는 본 (머리카락, 리본) |
 | `SpringBoneChain` | 뿌리부터 끝까지 이어진 SpringBone 한 가닥 |
-| `SpringBoneCollider` | SpringBone이 부딪혀 밀려나는 몸 부위의 구. 물리 Collider와 다르다 |
+| `ChainCurve` | SpringBoneChain의 뿌리(0)부터 끝(1)까지 본마다 수치에 곱하는 곡선 |
+| `RestPose` | 흔들림을 넣기 전, 애니메이션이 정한 본의 자세 (쉬는 자세) |
+| `Inert` | 모델이 옮겨진 거리 중 SpringBone 본 끝을 함께 옮기는 비율 (Dynamic Bone과 같은 이름) |
+| `SwingAngle` | SpringBone 본 끝이 쉬는 방향에서 벗어난 각도 (도) |
+| `SpringBoneCollider` | SpringBone이 부딪혀 밀려나는 몸 부위의 구나 캡슐. 물리 Collider와 다르다 |
 | `Template` | 엔티티를 만들 때 넣는 컴포넌트 묶음 |
 | `arrayIndex` | 컴포넌트 배열의 자리 |
 | `entity` | 엔티티 번호 |
