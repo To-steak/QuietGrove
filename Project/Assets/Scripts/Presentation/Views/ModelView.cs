@@ -1,3 +1,4 @@
+using QuietGrove.Definitions;
 using UnityEngine;
 
 namespace QuietGrove.Presentation.Views
@@ -15,6 +16,8 @@ namespace QuietGrove.Presentation.Views
         public SpringBoneChainView[] springBoneChains = new SpringBoneChainView[0];
         // SpringBone이 부딪히는 몸 부위. 모든 줄이 모든 몸 부위와 부딪힌다
         public SpringBoneColliderView[] springBoneColliders = new SpringBoneColliderView[0];
+        // 발을 땅 높이에 맞추는 방식. 비어 있으면 맞추지 않는다. 애니메이터가 Humanoid여야 한다
+        public FootPlacementDefinition footPlacementDefinition;
         // 발이 땅에 닿았다는 표시. 그때 애니메이션 클립의 비중(0~1)이고, 0이면 닿지 않았다
         [System.NonSerialized] public float footstepWeight;
 

@@ -45,6 +45,8 @@
 | `Inert` | 모델이 옮겨진 거리 중 SpringBone 본 끝을 함께 옮기는 비율 (Dynamic Bone과 같은 이름) |
 | `SwingAngle` | SpringBone 본 끝이 쉬는 방향에서 벗어난 각도 (도) |
 | `SpringBoneCollider` | SpringBone이 부딪혀 밀려나는 몸 부위의 구나 캡슐. 물리 Collider와 다르다 |
+| `FootPlacement` | 발을 발아래 땅 높이에 맞춰 다리를 굽히고 몸을 낮추는 일 (발 IK) |
+| `LegBend` | 허벅지·무릎·발목 세 본을 돌려 발목을 목표 위치에 닿게 하는 일 |
 | `Template` | 엔티티를 만들 때 넣는 컴포넌트 묶음 |
 | `arrayIndex` | 컴포넌트 배열의 자리 |
 | `entity` | 엔티티 번호 |

@@ -41,6 +41,13 @@ namespace QuietGrove.Core
                 _footstepDefinitions,
                 _defaultFootstepDefinition,
                 _viewContext);
+            // 애니메이션이 적용된 자세에서 발을 맞추고, SpringBone이 낮아진 몸을 기준으로 흔들리도록 그 앞에 둔다
+            FootPlacementViewSystem.Render(
+                _storage.falls,
+                _storage.walkableGroundSettings,
+                in _terrainLayer,
+                Time.deltaTime,
+                _viewContext);
             // 모델이 옮겨지고 애니메이션이 적용된 자세를 기준으로 흔들어야 해서 맨 뒤에 둔다
             SpringBoneViewSystem.Render(Time.deltaTime, _viewContext);
 

@@ -17,5 +17,7 @@ namespace QuietGrove.Presentation.ViewContexts
         public readonly Dictionary<int, ModelView> models = new Dictionary<int, ModelView>();
         // 엔티티 번호마다 모델의 SpringBone 상태. 흔들리는 본이 있는 모델만 있다
         public readonly Dictionary<int, SpringBoneViewContext> springBones = new Dictionary<int, SpringBoneViewContext>();
+        // 엔티티 번호마다 모델의 FootPlacement 상태. 설정이 있는 모델만 있고, 다리 본을 찾지 못한 모델은 값이 null이다
+        public readonly Dictionary<int, FootPlacementViewContext> footPlacements = new Dictionary<int, FootPlacementViewContext>();
     }
 }
