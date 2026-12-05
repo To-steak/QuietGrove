@@ -112,6 +112,41 @@ namespace QuietGrove.Tests.EditMode
         }
 
         /// <summary>
+        /// 거의 펴진 다리의 무릎이 애니메이션에서 살짝 뒤로 젖혀져 있어도, 더 굽힐 때는 무릎이 앞으로 나온다.
+        /// </summary>
+        [Test]
+        public void HyperextendedKneeBendsForward()
+        {
+            _lowerLeg.localPosition = new Vector3(0f, -0.5f, -0.005f);
+            _foot.localPosition = new Vector3(0f, -0.5f, 0.005f);
+            Vector3 target = new Vector3(0f, 0.3f, 0f);
+
+            LegBendUtility.Bend(_upperLeg, _lowerLeg, _foot, target, Vector3.forward);
+
+            Assert.That(Vector3.Distance(_foot.position, target), Is.LessThan(TOLERANCE));
+            Assert.That(_lowerLeg.position.z, Is.GreaterThan(0.1f), "살짝 뒤로 젖혀진 무릎이 뒤로 꺾였다");
+        }
+
+        /// <summary>
+        /// 거의 펴진 다리의 무릎이 애니메이션에서 살짝 옆으로 굽어 있어도, 더 굽힐 때는 무릎이 주로 앞으로 나온다.
+        /// </summary>
+        [Test]
+        public void SidewaysBentKneeBendsForward()
+        {
+            _lowerLeg.localPosition = new Vector3(0.005f, -0.5f, 0f);
+            _foot.localPosition = new Vector3(-0.005f, -0.5f, 0f);
+            Vector3 target = new Vector3(0f, 0.3f, 0f);
+
+            LegBendUtility.Bend(_upperLeg, _lowerLeg, _foot, target, Vector3.forward);
+
+            Assert.That(Vector3.Distance(_foot.position, target), Is.LessThan(TOLERANCE));
+            Assert.That(
+                _lowerLeg.position.z,
+                Is.GreaterThan(Mathf.Abs(_lowerLeg.position.x) * 2f),
+                "살짝 옆으로 굽은 무릎이 앞이 아니라 옆으로 꺾였다");
+        }
+
+        /// <summary>
         /// 닿을 수 없는 목표면 다리를 펴서 목표 쪽으로 뻗는다.
         /// </summary>
         [Test]

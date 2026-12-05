@@ -11,53 +11,54 @@ namespace QuietGrove.Presentation.Animation
         private const float MAXIMUM_STRETCH = 0.9999f;
         // 이보다 짧은 거리는 0으로 본다 (m)
         private const float MINIMUM_DISTANCE = 0.00001f;
-        // 허벅지와 정강이 사이 각의 사인이 이보다 작으면 곧게 펴진 것으로 본다
-        private const float STRAIGHT_SINE = 0.001f;
+        // 애니메이션의 무릎 굽음에 더하는 앞쪽 굽음 (허벅지 길이에 대한 비율). 거의 펴진 다리가 살짝 옆이나 뒤로 굽어 있어도 무릎이 앞으로 굽게 한다
+        private const float KNEE_FORWARD_BIAS = 0.1f;
 
         /// <summary>
         /// 무릎을 굽히거나 펴서 허벅지에서 발목까지의 거리를 맞추고, 허벅지를 돌려 발목을 목표 쪽에 놓는다.
-        /// 무릎은 지금 굽은 쪽으로 굽고, 닿을 수 없는 목표면 그쪽으로 다리를 편다. 허벅지 위치와 발목의 월드 회전은 그대로 둔다.
+        /// 무릎은 애니메이션에서 굽은 쪽에 앞쪽 굽음을 조금 더한 쪽으로 굽어서, 거의 펴진 다리도 앞으로 굽는다.
+        /// 닿을 수 없는 목표면 그쪽으로 다리를 편다. 허벅지 위치와 발목의 월드 회전은 그대로 둔다.
         /// </summary>
         /// <param name="upperLeg">허벅지 본. 무릎 본의 부모여야 한다</param>
         /// <param name="lowerLeg">무릎 본. 발목 본의 부모여야 한다</param>
         /// <param name="foot">발목 본</param>
         /// <param name="target">발목을 놓을 월드 위치 (m)</param>
-        /// <param name="kneeForward">다리가 곧게 펴져 있을 때 무릎이 나갈 월드 방향</param>
+        /// <param name="kneeForward">무릎이 굽어 나가는 앞쪽 월드 방향</param>
         public static void Bend(Transform upperLeg, Transform lowerLeg, Transform foot, Vector3 target, Vector3 kneeForward)
         {
             Quaternion footRotation = foot.rotation;
             Vector3 hipPosition = upperLeg.position;
-            Vector3 kneeToHip = hipPosition - lowerLeg.position;
-            Vector3 kneeToAnkle = foot.position - lowerLeg.position;
-            float upperLength = kneeToHip.magnitude;
-            float lowerLength = kneeToAnkle.magnitude;
-            if (upperLength < MINIMUM_DISTANCE || lowerLength < MINIMUM_DISTANCE)
+            Vector3 hipToKnee = lowerLeg.position - hipPosition;
+            Vector3 hipToAnkle = foot.position - hipPosition;
+            float upperLength = hipToKnee.magnitude;
+            float lowerLength = Vector3.Distance(lowerLeg.position, foot.position);
+            if (upperLength < MINIMUM_DISTANCE || lowerLength < MINIMUM_DISTANCE || hipToAnkle.sqrMagnitude < MINIMUM_DISTANCE * MINIMUM_DISTANCE)
             {
                 return;
             }
 
-            // 이 축으로 양의 각도만큼 돌리면 무릎이 펴진다
-            Vector3 bendAxis = Vector3.Cross(kneeToHip, kneeToAnkle);
-            float straightCrossLength = STRAIGHT_SINE * upperLength * lowerLength;
-            if (bendAxis.sqrMagnitude < straightCrossLength * straightCrossLength)
+            Vector3 hipToTarget = target - hipPosition;
+            Vector3 reachDirection = hipToTarget.sqrMagnitude < MINIMUM_DISTANCE * MINIMUM_DISTANCE ? hipToAnkle.normalized : hipToTarget.normalized;
+            // 허벅지-발목 선에서 무릎이 벗어난 쪽에 앞쪽 굽음을 더하고, 목표 쪽 선에 수직인 방향만 남긴다
+            Vector3 animatedBend = Vector3.ProjectOnPlane(hipToKnee, hipToAnkle.normalized);
+            Vector3 bendDirection = Vector3.ProjectOnPlane(animatedBend + kneeForward.normalized * (upperLength * KNEE_FORWARD_BIAS), reachDirection);
+            if (bendDirection.sqrMagnitude < MINIMUM_DISTANCE * MINIMUM_DISTANCE)
             {
-                bendAxis = Vector3.Cross(kneeToHip, -kneeForward);
+                return;
             }
 
             float reach = Mathf.Clamp(
-                Vector3.Distance(hipPosition, target),
+                hipToTarget.magnitude,
                 Mathf.Abs(upperLength - lowerLength) + MINIMUM_DISTANCE,
                 (upperLength + lowerLength) * MAXIMUM_STRETCH);
-            float kneeCosine = (upperLength * upperLength + lowerLength * lowerLength - reach * reach) / (2f * upperLength * lowerLength);
-            float kneeDegrees = Mathf.Acos(Mathf.Clamp(kneeCosine, -1f, 1f)) * Mathf.Rad2Deg;
-            lowerLeg.rotation = Quaternion.AngleAxis(kneeDegrees - Vector3.Angle(kneeToHip, kneeToAnkle), bendAxis.normalized) * lowerLeg.rotation;
+            // 무릎에서 목표 쪽 선에 내린 수선이 닿는 곳까지 허벅지에서 잰 거리와, 그 선에서 무릎까지의 높이 (코사인 법칙)
+            float kneeAlong = (upperLength * upperLength - lowerLength * lowerLength + reach * reach) / (2f * reach);
+            float kneeHeight = Mathf.Sqrt(Mathf.Max(0f, upperLength * upperLength - kneeAlong * kneeAlong));
+            Vector3 kneePosition = hipPosition + reachDirection * kneeAlong + bendDirection.normalized * kneeHeight;
+            Vector3 anklePosition = hipPosition + reachDirection * reach;
 
-            Vector3 hipToTarget = target - hipPosition;
-            if (hipToTarget.sqrMagnitude >= MINIMUM_DISTANCE * MINIMUM_DISTANCE)
-            {
-                upperLeg.rotation = Quaternion.FromToRotation(foot.position - hipPosition, hipToTarget) * upperLeg.rotation;
-            }
-
+            upperLeg.rotation = Quaternion.FromToRotation(hipToKnee, kneePosition - hipPosition) * upperLeg.rotation;
+            lowerLeg.rotation = Quaternion.FromToRotation(foot.position - lowerLeg.position, anklePosition - lowerLeg.position) * lowerLeg.rotation;
             foot.rotation = footRotation;
         }
     }
