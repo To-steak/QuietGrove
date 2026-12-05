@@ -36,6 +36,8 @@ namespace QuietGrove.Tests.EditMode
         private const int LEFT = 0;
         private const int RIGHT = 1;
         private const float PLATE_THICKNESS = 0.05f;
+        // 보폭 테스트에서 발을 골반에서 앞뒤로 벌리는 거리 (m)
+        private const float STRIDE_HALF = 0.3f;
 
         /// <summary>
         /// 발밑이 ORIGIN인 두 다리 모델과, 땅에 서 있는 엔티티를 만든다. 발목은 발밑에서 0.1m 위에 있다.
@@ -48,18 +50,23 @@ namespace QuietGrove.Tests.EditMode
             _storage.CreateEntity(new EntityTemplate
             {
                 walkableGroundSetting = new WalkableGroundSettingComponent { stepHeight = STEP_HEIGHT, maximumSlopeDegrees = 45f },
-                fall = new FallComponent()
+                fall = new FallComponent(),
+                velocity = new VelocityComponent()
             });
 
             _definition = Track(ScriptableObject.CreateInstance<FootPlacementDefinition>());
             _definition.groundedAnkleHeight = 0.1f;
             _definition.tiltReleaseHeight = 0.05f;
             _definition.followSpeed = INSTANT_FOLLOW_SPEED;
+            _definition.strideShrinkStartSlopeDegrees = 10f;
+            _definition.strideShrinkFullSlopeDegrees = 35f;
+            _definition.minimumStrideScale = 0.6f;
 
             GameObject modelObject = Track(new GameObject("Model"));
             modelObject.transform.position = ORIGIN;
             _model = modelObject.AddComponent<ModelView>();
             _model.footPlacementDefinition = _definition;
+            _model.animator = modelObject.AddComponent<Animator>();
             Transform hips = new GameObject("Hips").transform;
             hips.SetParent(modelObject.transform, false);
             hips.localPosition = new Vector3(0f, 1f, 0f);
@@ -271,6 +278,116 @@ namespace QuietGrove.Tests.EditMode
             AssertNear(_footPlacement.feet[LEFT].position, _leftAnimatedFoot);
         }
 
+        /// <summary>
+        /// 바라보는 방향으로 가파른 오르막에서는 앞뒤 발 간격을 가장 작은 보폭 비율만큼 좁힌다.
+        /// </summary>
+        [Test]
+        public void ShortensStrideOnSteepUphill()
+        {
+            SpreadStride(STRIDE_HALF);
+            CreateSlope(Quaternion.Euler(-35f, 0f, 0f));
+
+            Render(LONG_FRAME_SECONDS);
+
+            AssertForwardOffsets(STRIDE_HALF * 0.6f);
+        }
+
+        /// <summary>
+        /// 바라보는 방향으로 가파른 내리막에서도 앞뒤 발 간격을 좁힌다.
+        /// </summary>
+        [Test]
+        public void ShortensStrideOnSteepDownhill()
+        {
+            SpreadStride(STRIDE_HALF);
+            CreateSlope(Quaternion.Euler(35f, 0f, 0f));
+
+            Render(LONG_FRAME_SECONDS);
+
+            AssertForwardOffsets(STRIDE_HALF * 0.6f);
+        }
+
+        /// <summary>
+        /// 줄이기 시작하는 경사보다 완만하면 앞뒤 발 간격이 그대로다.
+        /// </summary>
+        [Test]
+        public void KeepsStrideOnGentleSlope()
+        {
+            SpreadStride(STRIDE_HALF);
+            CreateSlope(Quaternion.Euler(-8f, 0f, 0f));
+
+            Render(LONG_FRAME_SECONDS);
+
+            AssertForwardOffsets(STRIDE_HALF);
+        }
+
+        /// <summary>
+        /// 옆으로 기운 경사는 바라보는 방향의 경사가 아니라서 앞뒤 발 간격이 그대로다.
+        /// </summary>
+        [Test]
+        public void KeepsStrideOnSlopeAcrossFacing()
+        {
+            SpreadStride(STRIDE_HALF);
+            CreateSlope(Quaternion.Euler(0f, 0f, 35f));
+
+            Render(LONG_FRAME_SECONDS);
+
+            AssertForwardOffsets(STRIDE_HALF);
+        }
+
+        /// <summary>
+        /// 좁힌 보폭으로 같은 속도를 내도록, 움직이는 중에는 애니메이션을 보폭 비율로 나눈 만큼 빠르게 재생한다.
+        /// </summary>
+        [Test]
+        public void SpeedsUpAnimationWhileMovingOnSteepSlope()
+        {
+            CreateSlope(Quaternion.Euler(-35f, 0f, 0f));
+            _storage.velocities.values[0].value = new Vector3(0f, 0f, 1f);
+
+            Render(LONG_FRAME_SECONDS);
+
+            Assert.That(_model.animator.speed, Is.EqualTo(1f / 0.6f).Within(TOLERANCE));
+        }
+
+        /// <summary>
+        /// 멈춰 있으면 가파른 경사에서도 애니메이션을 원래 빠르기로 재생한다.
+        /// </summary>
+        [Test]
+        public void KeepsAnimationSpeedWhileStandingOnSteepSlope()
+        {
+            CreateSlope(Quaternion.Euler(-35f, 0f, 0f));
+            _model.animator.speed = 2f;
+
+            Render(LONG_FRAME_SECONDS);
+
+            Assert.That(_model.animator.speed, Is.EqualTo(1f).Within(TOLERANCE));
+        }
+
+        // 왼발을 앞(+Z)으로, 오른발을 뒤로 halfStride만큼 옮겨 애니메이션 자세로 적어 둔다
+        private void SpreadStride(float halfStride)
+        {
+            _footPlacement.feet[LEFT].position += Vector3.forward * halfStride;
+            _footPlacement.feet[RIGHT].position += Vector3.back * halfStride;
+            _leftAnimatedFoot = _footPlacement.feet[LEFT].position;
+            _rightAnimatedFoot = _footPlacement.feet[RIGHT].position;
+        }
+
+        // 골반에서 앞(+Z)으로 왼발이 expected만큼, 오른발이 -expected만큼 떨어져 있는지 확인한다
+        private void AssertForwardOffsets(float expected)
+        {
+            float hipsZ = _footPlacement.hips.position.z;
+            Assert.That(_footPlacement.feet[LEFT].position.z - hipsZ, Is.EqualTo(expected).Within(TOLERANCE), "왼발의 앞뒤 거리가 다르다");
+            Assert.That(_footPlacement.feet[RIGHT].position.z - hipsZ, Is.EqualTo(-expected).Within(TOLERANCE), "오른발의 앞뒤 거리가 다르다");
+        }
+
+        // 윗면이 ORIGIN을 지나고 rotation만큼 기운 넓은 경사면을 만든다
+        private void CreateSlope(Quaternion rotation)
+        {
+            GameObject slope = Track(new GameObject("FootPlacementViewSystemTests Slope"));
+            slope.layer = TERRAIN_LAYER;
+            slope.transform.SetPositionAndRotation(ORIGIN - rotation * Vector3.up * 0.5f, rotation);
+            slope.AddComponent<BoxCollider>().size = new Vector3(4f, 1f, 4f);
+        }
+
         // 골반 아래에 허벅지 (sideOffset, 0.9), 무릎 (sideOffset, 0.5, 0.05), 발목 (sideOffset, 0.1)인 다리를 만든다. 무릎은 앞(+Z)으로 조금 굽었다
         private void CreateLeg(int side, float sideOffset)
         {
@@ -310,7 +427,7 @@ namespace QuietGrove.Tests.EditMode
         private void Render(float deltaTime)
         {
             Physics.SyncTransforms();
-            FootPlacementViewSystem.Render(_storage.falls, _storage.walkableGroundSettings, in _terrainLayer, deltaTime, _viewContext);
+            FootPlacementViewSystem.Render(_storage.velocities, _storage.falls, _storage.walkableGroundSettings, in _terrainLayer, deltaTime, _viewContext);
         }
 
         private T Track<T>(T createdObject) where T : Object

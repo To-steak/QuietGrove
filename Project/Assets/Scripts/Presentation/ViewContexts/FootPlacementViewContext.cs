@@ -17,6 +17,8 @@ namespace QuietGrove.Presentation.ViewContexts
         public Transform[] feet;
         // 다리마다 지금 발을 옮긴 높이 (m). 위가 양수이고, 프레임마다 땅 높이 차이를 향해 따라간다
         public float[] footHeightOffsets;
+        // 지금 애니메이션의 보폭에 곱하는 비율. 프레임마다 발밑 경사로 정한 비율을 향해 따라간다
+        public float strideScale = 1f;
         // 애니메이션이 정한 골반의 로컬 위치. 애니메이터가 본을 쓰지 않은 프레임(화면 밖 등)에는 이 값으로 되돌린 뒤 맞춘다
         public Vector3 animatedHipsLocalPosition;
         // 지난 프레임에 맞춘 뒤의 골반 로컬 위치. 이 값과 다르면 애니메이터가 골반을 새로 쓴 것이다

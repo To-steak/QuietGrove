@@ -12,6 +12,7 @@ namespace QuietGrove.Presentation.ViewSystems
     /// <summary>
     /// 발을 발아래 땅 높이에 맞춘다. 발아래 땅이 모델 발밑보다 높거나 낮은 만큼 그 발을 올리거나 내리고,
     /// 내려가는 발이 있으면 그만큼 몸을 낮춘다. 땅을 디딘 발은 발바닥을 땅의 기울기에 맞춘다.
+    /// 바라보는 방향으로 가파른 경사에서는 앞뒤 발 간격(보폭)을 좁히고, 움직이는 동안 그만큼 애니메이션을 빠르게 재생한다.
     /// </summary>
     public static class FootPlacementViewSystem
     {
@@ -23,12 +24,15 @@ namespace QuietGrove.Presentation.ViewSystems
         /// <summary>
         /// 설정이 있는 모델의 골반과 다리 본을 옮긴다. 모델이 옮겨지고 애니메이션이 적용된 뒤, SpringBone보다 먼저 불러야 한다.
         /// </summary>
+        /// <param name="velocities">속도. 읽기만 한다. 움직이는 동안에만 좁힌 보폭만큼 애니메이션을 빠르게 재생한다</param>
         /// <param name="falls">떨어지는 상태. 읽기만 한다. 떨어지는 중이면 발을 맞추지 않는다</param>
         /// <param name="walkableGroundSettings">걸을 수 있는 땅 설정. 땅을 찾는 범위(턱 높이)와 최대 경사를 읽는다. 없는 엔티티는 발을 맞추지 않는다</param>
         /// <param name="terrainLayer">지형 레이어. 읽기만 한다</param>
         /// <param name="deltaTime">지난 프레임부터 흐른 시간 (초)</param>
-        /// <param name="viewContext">화면 상태. 모델의 본을 옮기고, 모델마다 FootPlacement 상태를 더하고 바꾼다</param>
+        /// <param name="viewContext">화면 상태. 모델의 본을 옮기고 애니메이터의 재생 빠르기를 바꾸며, 모델마다 FootPlacement 상태를 더하고 바꾼다.
+        /// 바꾼 재생 빠르기는 다음 프레임의 애니메이션부터 쓰인다</param>
         public static void Render(
+            IReadOnlyComponentArray<VelocityComponent> velocities,
             IReadOnlyComponentArray<FallComponent> falls,
             IReadOnlyComponentArray<WalkableGroundSettingComponent> walkableGroundSettings,
             in TerrainLayerSingletonComponent terrainLayer,
@@ -61,10 +65,20 @@ namespace QuietGrove.Presentation.ViewSystems
                 float scale = model.transform.lossyScale.x;
                 float followRate = 1f - Mathf.Exp(-definition.followSpeed * deltaTime);
 
+                Vector3 facing = Vector3.ProjectOnPlane(model.transform.forward, Vector3.up).normalized;
                 RestoreAnimatedPose(footPlacement);
-                // 몸을 낮추면 발도 따라 내려가므로, 애니메이션이 정한 발의 자세를 먼저 적어 둔다
-                Vector3 leftAnimatedPosition = footPlacement.feet[LEFT].position;
-                Vector3 rightAnimatedPosition = footPlacement.feet[RIGHT].position;
+                float targetStrideScale = isFalling ? 1f : FindStrideScale(modelPosition, facing, definition, in walkableGround, in terrainLayer);
+                footPlacement.strideScale = Mathf.Lerp(footPlacement.strideScale, targetStrideScale, followRate);
+                bool isMoving = velocities.TryGetIndex(pair.Key, out int velocityIndex) && velocities.GetValue(velocityIndex).value != Vector3.zero;
+                if (model.animator != null)
+                {
+                    model.animator.speed = isMoving && !isFalling ? 1f / Mathf.Max(footPlacement.strideScale, MINIMUM_LENGTH) : 1f;
+                }
+
+                // 몸을 낮추면 발도 따라 내려가므로, 애니메이션이 정한 발의 자세를 먼저 적어 둔다. 발의 위치는 좁힌 보폭으로 옮긴 위치다
+                Vector3 hipsPosition = footPlacement.hips.position;
+                Vector3 leftAnimatedPosition = ShortenStride(footPlacement.feet[LEFT].position, hipsPosition, facing, footPlacement.strideScale);
+                Vector3 rightAnimatedPosition = ShortenStride(footPlacement.feet[RIGHT].position, hipsPosition, facing, footPlacement.strideScale);
                 Quaternion leftAnimatedRotation = footPlacement.feet[LEFT].rotation;
                 Quaternion rightAnimatedRotation = footPlacement.feet[RIGHT].rotation;
                 Vector3 leftGroundNormal = FollowGround(
@@ -79,6 +93,38 @@ namespace QuietGrove.Presentation.ViewSystems
                 PlaceFoot(footPlacement, RIGHT, rightAnimatedPosition, rightAnimatedRotation, rightGroundNormal, modelPosition, scale, definition, model.transform.forward);
                 RememberWrittenPose(footPlacement);
             }
+        }
+
+        // 모델 발밑 땅이 바라보는 방향으로 기운 정도에 맞는 보폭 비율을 돌려준다. 땅을 찾지 못하면 1이다
+        private static float FindStrideScale(
+            Vector3 modelPosition,
+            Vector3 facing,
+            FootPlacementDefinition definition,
+            in WalkableGroundSettingComponent walkableGround,
+            in TerrainLayerSingletonComponent terrainLayer)
+        {
+            if (!Physics.Raycast(
+                    modelPosition + Vector3.up * walkableGround.stepHeight,
+                    Vector3.down,
+                    out RaycastHit ground,
+                    walkableGround.stepHeight * 2f,
+                    terrainLayer.layers,
+                    QueryTriggerInteraction.Ignore))
+            {
+                return 1f;
+            }
+
+            // 바라보는 방향으로 한 걸음 갈 때 오르거나 내리는 각도. 오르막과 내리막 모두 양수다
+            float slopeDegrees = Mathf.Abs(Mathf.Atan2(-Vector3.Dot(ground.normal, facing), ground.normal.y) * Mathf.Rad2Deg);
+            float shrink = Mathf.InverseLerp(definition.strideShrinkStartSlopeDegrees, definition.strideShrinkFullSlopeDegrees, slopeDegrees);
+            return Mathf.Lerp(1f, definition.minimumStrideScale, shrink);
+        }
+
+        // 발의 위치를 골반에서 바라보는 방향으로 떨어진 거리만 보폭 비율만큼 당긴다. 좌우 거리와 높이는 그대로다
+        private static Vector3 ShortenStride(Vector3 footPosition, Vector3 hipsPosition, Vector3 facing, float strideScale)
+        {
+            float forwardDistance = Vector3.Dot(footPosition - hipsPosition, facing);
+            return footPosition - facing * (forwardDistance * (1f - strideScale));
         }
 
         // 애니메이터의 Humanoid 본에서 골반과 다리 본을 찾는다. 찾지 못하면 경고하고 null을 돌려준다

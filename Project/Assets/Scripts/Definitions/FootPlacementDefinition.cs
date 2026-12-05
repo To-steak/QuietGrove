@@ -15,5 +15,11 @@ namespace QuietGrove.Definitions
         public float tiltReleaseHeight = 0.05f;
         // 발과 몸이 땅 높이 차이를 따라가는 빠르기 (1/s). 클수록 빨리 따라가고, 착지하거나 턱을 넘을 때 더 튄다
         public float followSpeed = 15f;
+        // 바라보는 방향의 경사가 이 각도(도)를 넘으면 보폭을 줄이기 시작한다. 오르막과 내리막에 같이 쓴다
+        public float strideShrinkStartSlopeDegrees = 10f;
+        // 바라보는 방향의 경사가 이 각도(도) 이상이면 보폭을 가장 작은 보폭 비율까지 줄인다
+        public float strideShrinkFullSlopeDegrees = 35f;
+        // 가장 가파른 경사에서 애니메이션의 보폭에 곱하는 비율. 같은 속도를 내도록 움직이는 동안 애니메이션을 이 비율로 나눈 만큼 빠르게 재생한다
+        public float minimumStrideScale = 0.6f;
     }
 }
