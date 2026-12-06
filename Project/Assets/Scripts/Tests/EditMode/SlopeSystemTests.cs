@@ -158,6 +158,22 @@ namespace QuietGrove.Tests.EditMode
             Assert.That(Degrees(), Is.EqualTo(0f).Within(TOLERANCE));
         }
 
+        /// <summary>
+        /// 넘을 수 없는 높이의 상자 옆을 비스듬히 밀며 가도, 상자 윗면은 땅이 아니라 평지의 0°다.
+        /// </summary>
+        [Test]
+        public void IgnoresTopOfObstacleTooHighToStep()
+        {
+            CreateSlope(0f);
+            // 높이 0.6m 상자의 옆면이 +X로 0.3m(몸 반지름) 떨어져 있다
+            CreateBox(new Vector3(2.3f, 0.3f, 0f), new Vector3(4f, 0.6f, 10f), Quaternion.identity);
+
+            Tick(new Vector3(1f, 0f, 1f).normalized);
+
+            Assert.That(Degrees(), Is.EqualTo(0f).Within(1f),
+                $"턱 높이(0.3m)를 넘는 0.6m 상자 윗면을 앞 땅으로 쳐서 평지를 {Degrees():F1}°로 쟀다");
+        }
+
         private void Tick(Vector3 direction)
         {
             Physics.SyncTransforms();
