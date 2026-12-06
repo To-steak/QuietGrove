@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: QuietGrove.Definitions::QuietGrove.Definitions.PlayerDefinition
   modelPrefab: {fileID: 4530468006302715084, guid: 6e4b0ec49a9880743a6288f9dacfcb6f, type: 3}
   moveSpeed:
-    metersPerSecond: 3
+    metersPerSecond: 2
   runSpeed:
     metersPerSecond: 6
   turnSpeed:
@@ -32,3 +32,7 @@ MonoBehaviour:
   landing:
     minimumFallSpeed: 6
     moveLockTicks: 30
+  slopeStride:
+    shrinkStartSlopeDegrees: 10
+    shrinkFullSlopeDegrees: 35
+    minimumScale: 0.6
