@@ -7,7 +7,7 @@ using UnityEngine;
 namespace QuietGrove.Editor
 {
     /// <summary>
-    /// 프로젝트의 모든 Definition 에셋을 왼쪽에 종류별로 늘어놓고, 고른 에셋의 값을 가운데에서 고치며 오른쪽에서 미리 본다.
+    /// 프로젝트의 모든 Definition 에셋을 왼쪽에 종류별로 늘어놓고, 고른 에셋의 값을 오른쪽에서 고친다.
     /// </summary>
     public class DefinitionEditorWindow : EditorWindow
     {
@@ -15,7 +15,6 @@ namespace QuietGrove.Editor
         [SerializeField] private ScriptableObject _selectedAsset;
         private readonly List<ScriptableObject> _assets = new List<ScriptableObject>();
         private SerializedObject _selectedDefinition;
-        private DefinitionPreview _preview;
         private Vector2 _listScrollPosition;
         private Vector2 _valueScrollPosition;
         private const string MENU_PATH = "QuietGrove/Definition Editor";
@@ -27,8 +26,6 @@ namespace QuietGrove.Editor
         private const float LIST_WIDTH = 180f;
         // 값 이름의 너비 (픽셀)
         private const float LABEL_WIDTH = 180f;
-        // 미리보기의 너비 (픽셀)
-        private const float PREVIEW_WIDTH = 260f;
 
         [MenuItem(MENU_PATH)]
         private static void OpenWindow()
@@ -38,15 +35,11 @@ namespace QuietGrove.Editor
 
         private void OnEnable()
         {
-            _preview = new DefinitionPreview();
             FindAssets();
         }
 
-        // 치우지 않으면 컴파일할 때마다 미리보기의 무대가 남는다
         private void OnDisable()
         {
-            _preview?.Cleanup();
-            _preview = null;
             _selectedDefinition?.Dispose();
             _selectedDefinition = null;
         }
@@ -75,7 +68,6 @@ namespace QuietGrove.Editor
             EditorGUILayout.BeginHorizontal();
             DrawList();
             DrawValues();
-            DrawPreview();
             EditorGUILayout.EndHorizontal();
         }
 
@@ -190,20 +182,6 @@ namespace QuietGrove.Editor
             }
 
             EditorGUILayout.EndScrollView();
-        }
-
-        private void DrawPreview()
-        {
-            if (_selectedDefinition == null || _selectedDefinition.targetObject == null || !DefinitionPreview.CanDraw(_selectedDefinition))
-            {
-                return;
-            }
-
-            // 왼쪽 목록과 같은 테두리를 두르고, 테두리를 덮지 않게 안쪽에 그린다
-            Rect frame = GUILayoutUtility.GetRect(
-                GUIContent.none, EditorStyles.helpBox, GUILayout.Width(PREVIEW_WIDTH), GUILayout.ExpandHeight(true));
-            GUI.Box(frame, GUIContent.none, EditorStyles.helpBox);
-            _preview.Draw(EditorStyles.helpBox.padding.Remove(frame), _selectedDefinition);
         }
 
         // 컴포넌트는 접지 않고, 이름을 제목으로 두고 값을 아래에 늘어놓는다
