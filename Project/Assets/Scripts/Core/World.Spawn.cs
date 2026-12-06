@@ -13,6 +13,8 @@ namespace QuietGrove.Core
         // 씬에 놓은 위치에서 땅을 찾는 거리 (m)
         private const float SPAWN_GROUND_UP_DISTANCE = 1f;
         private const float SPAWN_GROUND_DOWN_DISTANCE = 10f;
+        // 판정 틱 하나와 다음 단 입력 틱 하나가 들어가는 가장 짧은 공격 길이
+        private const int MINIMUM_CONTINUABLE_END_TICKS = 2;
 
         private void CreatePlayers()
         {
@@ -94,15 +96,27 @@ namespace QuietGrove.Core
                     definition.attackComboSteps[stepIndex].bufferFrame,
                     definition.attackComboSteps[stepIndex].nextStepInputFrame,
                     Time.fixedDeltaTime);
-                // 판정이 클립 마지막 틱이면 판정 뒤에 다음 단 입력을 받을 틱이 없다. 마지막 단은 원래 이어지지 않는다
+                // 판정 뒤에 다음 단 입력을 받을 틱이 없으면 이어지지 않는다. 마지막 단은 원래 이어지지 않는다
                 bool isLastStep = stepIndex == steps.Length - 1;
                 if (!isLastStep && steps[stepIndex].nextStepInputTicks >= steps[stepIndex].endTicks)
                 {
-                    Debug.LogWarning($"PlayerDefinition의 Attack Combo Steps {stepIndex}번 칸의 Hit Frame이 클립 끝에 있어 다음 단으로 이어지지 않는다", definition);
+                    WarnCannotContinue(definition, stepIndex, in steps[stepIndex]);
                 }
             }
 
             return new AttackComboSettingComponent { steps = steps };
+        }
+
+        // 판정 틱과 다음 단 입력 틱이 함께 들어가려면 클립이 두 틱 이상이어야 한다. 그보다 짧으면 Hit Frame과 상관없이 이어지지 않는다
+        private static void WarnCannotContinue(PlayerDefinition definition, int stepIndex, in ComboStepEntry step)
+        {
+            if (step.endTicks < MINIMUM_CONTINUABLE_END_TICKS)
+            {
+                Debug.LogWarning($"PlayerDefinition의 Attack Combo Steps {stepIndex}번 칸의 Clip이 {step.endTicks}틱으로 너무 짧아(판정과 다음 단 입력에 {MINIMUM_CONTINUABLE_END_TICKS}틱 필요) 다음 단으로 이어지지 않는다", definition);
+                return;
+            }
+
+            Debug.LogWarning($"PlayerDefinition의 Attack Combo Steps {stepIndex}번 칸의 Hit Frame이 클립 끝에 있어 다음 단으로 이어지지 않는다", definition);
         }
 
         private bool TryAddModelPrefab(GameObject modelPrefab, out int prefabIndex)
