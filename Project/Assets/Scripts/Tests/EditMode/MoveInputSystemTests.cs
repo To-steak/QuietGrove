@@ -182,6 +182,8 @@ namespace QuietGrove.Tests.EditMode
         [Test]
         public void WalksBeyondBlockSlope()
         {
+            // 경사는 움직이는 동안에만 재므로, 한 틱 전에 움직이고 있었던 것으로 둔다
+            _storage.velocities.values[0].value = new Vector3(0f, 0f, SPEED);
             _storage.slopes.values[0].degrees = 25.5f;
 
             Tick(new Vector2(0f, 1f), true);
@@ -196,6 +198,8 @@ namespace QuietGrove.Tests.EditMode
         [Test]
         public void WalksBeyondBlockSlopeDownhill()
         {
+            // 경사는 움직이는 동안에만 재므로, 한 틱 전에 움직이고 있었던 것으로 둔다
+            _storage.velocities.values[0].value = new Vector3(0f, 0f, SPEED);
             _storage.slopes.values[0].degrees = -25.5f;
 
             Tick(new Vector2(0f, 1f), true);
@@ -209,6 +213,8 @@ namespace QuietGrove.Tests.EditMode
         [Test]
         public void StaysBlockedAboveReleaseSlope()
         {
+            // 경사는 움직이는 동안에만 재므로, 한 틱 전에 움직이고 있었던 것으로 둔다
+            _storage.velocities.values[0].value = new Vector3(0f, 0f, SPEED);
             _storage.slopes.values[0].degrees = 26f;
             Tick(new Vector2(0f, 1f), true);
 

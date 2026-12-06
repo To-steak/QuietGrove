@@ -18,7 +18,7 @@ namespace QuietGrove.Systems
         /// <param name="moveSpeedSettings">이동 속도 설정. 읽기만 한다</param>
         /// <param name="runSpeedSettings">달리기 속도 설정. 읽기만 한다. 없는 엔티티는 달리지 않는다</param>
         /// <param name="runSlopeSettings">달리기 경사 설정. 읽기만 한다. 없는 엔티티는 경사와 상관없이 달린다</param>
-        /// <param name="slopes">경사. 읽기만 한다. 경사 시스템보다 먼저 돌므로 한 틱 전에 잰 경사다. 없는 엔티티는 경사와 상관없이 달린다</param>
+        /// <param name="slopes">경사. 읽기만 한다. 경사 시스템보다 먼저 돌므로 한 틱 전에 잰 경사다. 그 틱에 멈춰 있었으면 재지 않은 값이라 보지 않는다. 없는 엔티티는 경사와 상관없이 달린다</param>
         /// <param name="moveLocks">이동 잠금. 읽기만 한다. 없는 엔티티는 잠기지 않는다</param>
         /// <param name="runs">달리는 상태. 바꾼다. 없는 엔티티는 달리지 않는다</param>
         /// <param name="velocities">속도. 바꾼다</param>
@@ -49,7 +49,11 @@ namespace QuietGrove.Systems
                 if (runSpeedSettings.TryGetIndex(entity, out int runSpeedIndex)
                     && runs.TryGetIndex(entity, out int runIndex))
                 {
-                    if (runSlopeSettings.TryGetIndex(entity, out int runSlopeIndex) && slopes.TryGetIndex(entity, out int slopeIndex))
+                    // 아직 덮어쓰지 않은 속도는 경사 시스템이 경사를 잴 때 본 속도다. 0이면 경사를 재지 않았으므로 막힌 상태를 이어 간다
+                    bool isSlopeMeasured = velocities.values[velocityIndex].value != Vector3.zero;
+                    if (isSlopeMeasured
+                        && runSlopeSettings.TryGetIndex(entity, out int runSlopeIndex)
+                        && slopes.TryGetIndex(entity, out int slopeIndex))
                     {
                         SetSlopeBlock(in slopes.GetValue(slopeIndex), in runSlopeSettings.GetValue(runSlopeIndex), ref runs.values[runIndex]);
                     }
