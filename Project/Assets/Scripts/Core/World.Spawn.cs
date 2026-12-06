@@ -94,6 +94,12 @@ namespace QuietGrove.Core
                     definition.attackComboSteps[stepIndex].bufferFrame,
                     definition.attackComboSteps[stepIndex].nextStepInputFrame,
                     Time.fixedDeltaTime);
+                // 판정이 클립 마지막 틱이면 판정 뒤에 다음 단 입력을 받을 틱이 없다. 마지막 단은 원래 이어지지 않는다
+                bool isLastStep = stepIndex == steps.Length - 1;
+                if (!isLastStep && steps[stepIndex].nextStepInputTicks >= steps[stepIndex].endTicks)
+                {
+                    Debug.LogWarning($"PlayerDefinition의 Attack Combo Steps {stepIndex}번 칸의 Hit Frame이 클립 끝에 있어 다음 단으로 이어지지 않는다", definition);
+                }
             }
 
             return new AttackComboSettingComponent { steps = steps };
