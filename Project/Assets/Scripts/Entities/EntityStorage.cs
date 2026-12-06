@@ -33,6 +33,14 @@ namespace QuietGrove.Entities
         public readonly ComponentArray<FallComponent> falls = new ComponentArray<FallComponent>(MAXIMUM_ENTITIES);
         // 착지 설정
         public readonly ComponentArray<LandingSettingComponent> landingSettings = new ComponentArray<LandingSettingComponent>(MAXIMUM_ENTITIES);
+        // 달리기 경사 설정
+        public readonly ComponentArray<RunSlopeSettingComponent> runSlopeSettings = new ComponentArray<RunSlopeSettingComponent>(MAXIMUM_ENTITIES);
+        // 경사
+        public readonly ComponentArray<SlopeComponent> slopes = new ComponentArray<SlopeComponent>(MAXIMUM_ENTITIES);
+        // 경사 보폭 설정
+        public readonly ComponentArray<SlopeStrideSettingComponent> slopeStrideSettings = new ComponentArray<SlopeStrideSettingComponent>(MAXIMUM_ENTITIES);
+        // 보폭 비율
+        public readonly ComponentArray<StrideScaleComponent> strideScales = new ComponentArray<StrideScaleComponent>(MAXIMUM_ENTITIES);
         // 이동 잠금
         public readonly ComponentArray<MoveLockComponent> moveLocks = new ComponentArray<MoveLockComponent>(MAXIMUM_ENTITIES);
         // 입력 받기
@@ -72,6 +80,10 @@ namespace QuietGrove.Entities
             AddIfPresent(fallSettings, entity, in template.fallSetting);
             AddIfPresent(falls, entity, in template.fall);
             AddIfPresent(landingSettings, entity, in template.landingSetting);
+            AddIfPresent(runSlopeSettings, entity, in template.runSlopeSetting);
+            AddIfPresent(slopes, entity, in template.slope);
+            AddIfPresent(slopeStrideSettings, entity, in template.slopeStrideSetting);
+            AddIfPresent(strideScales, entity, in template.strideScale);
             AddIfPresent(moveLocks, entity, in template.moveLock);
             AddIfPresent(inputReceivers, entity, in template.inputReceiver);
             AddIfPresent(modelSettings, entity, in template.modelSetting);

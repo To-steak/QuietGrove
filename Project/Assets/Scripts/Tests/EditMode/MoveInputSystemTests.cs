@@ -30,6 +30,8 @@ namespace QuietGrove.Tests.EditMode
                 moveSpeedSetting = new MoveSpeedSettingComponent { metersPerSecond = SPEED },
                 runSpeedSetting = new RunSpeedSettingComponent { metersPerSecond = RUN_SPEED },
                 run = new RunComponent(),
+                runSlopeSetting = new RunSlopeSettingComponent { blockSlopeDegrees = 25f, releaseSlopeDegrees = 22f },
+                slope = new SlopeComponent(),
                 moveLock = new MoveLockComponent(),
                 inputReceiver = new InputReceiverComponent()
             });
@@ -160,6 +162,98 @@ namespace QuietGrove.Tests.EditMode
             Assert.That(_storage.runs.values[0].isRunning, Is.False);
         }
 
+        /// <summary>
+        /// 막는 경사 이하에서는 달린다.
+        /// </summary>
+        [Test]
+        public void RunsUpToBlockSlope()
+        {
+            _storage.slopes.values[0].degrees = 25f;
+
+            Tick(new Vector2(0f, 1f), true);
+
+            Assert.That(_storage.runs.values[0].isRunning, Is.True);
+            Assert.That(_storage.velocities.values[0].value.magnitude, Is.EqualTo(RUN_SPEED).Within(TOLERANCE));
+        }
+
+        /// <summary>
+        /// 막는 경사를 넘으면 달리기 키를 눌러도 이동 속도로 걷는다.
+        /// </summary>
+        [Test]
+        public void WalksBeyondBlockSlope()
+        {
+            _storage.slopes.values[0].degrees = 25.5f;
+
+            Tick(new Vector2(0f, 1f), true);
+
+            Assert.That(_storage.runs.values[0].isRunning, Is.False);
+            Assert.That(_storage.velocities.values[0].value.magnitude, Is.EqualTo(SPEED).Within(TOLERANCE));
+        }
+
+        /// <summary>
+        /// 가파른 내리막에서도 달리기를 막는다.
+        /// </summary>
+        [Test]
+        public void WalksBeyondBlockSlopeDownhill()
+        {
+            _storage.slopes.values[0].degrees = -25.5f;
+
+            Tick(new Vector2(0f, 1f), true);
+
+            Assert.That(_storage.runs.values[0].isRunning, Is.False);
+        }
+
+        /// <summary>
+        /// 한 번 막히면 푸는 경사보다 가파른 동안에는 막는 경사 이하로 내려와도 계속 걷는다.
+        /// </summary>
+        [Test]
+        public void StaysBlockedAboveReleaseSlope()
+        {
+            _storage.slopes.values[0].degrees = 26f;
+            Tick(new Vector2(0f, 1f), true);
+
+            _storage.slopes.values[0].degrees = 23f;
+            Tick(new Vector2(0f, 1f), true);
+
+            Assert.That(_storage.runs.values[0].isRunning, Is.False);
+        }
+
+        /// <summary>
+        /// 막힌 뒤 푸는 경사 이하가 되면 다시 달린다.
+        /// </summary>
+        [Test]
+        public void RunsAgainAtReleaseSlope()
+        {
+            _storage.slopes.values[0].degrees = 26f;
+            Tick(new Vector2(0f, 1f), true);
+
+            _storage.slopes.values[0].degrees = 22f;
+            Tick(new Vector2(0f, 1f), true);
+
+            Assert.That(_storage.runs.values[0].isRunning, Is.True);
+        }
+
+        /// <summary>
+        /// 달리기 경사 설정이 없는 엔티티는 가파른 경사에서도 달린다.
+        /// </summary>
+        [Test]
+        public void RunsOnSteepSlopeWithoutRunSlopeSetting()
+        {
+            _storage.CreateEntity(new EntityTemplate
+            {
+                velocity = new VelocityComponent(),
+                moveSpeedSetting = new MoveSpeedSettingComponent { metersPerSecond = SPEED },
+                runSpeedSetting = new RunSpeedSettingComponent { metersPerSecond = RUN_SPEED },
+                run = new RunComponent(),
+                slope = new SlopeComponent { degrees = 40f },
+                inputReceiver = new InputReceiverComponent()
+            });
+
+            Tick(new Vector2(0f, 1f), true);
+
+            Assert.That(_storage.runs.values[1].isRunning, Is.True);
+        }
+
         private void Tick(Vector2 direction, bool isRunHeld = false)
         {
             MoveCommand command = new MoveCommand { direction = direction, isRunHeld = isRunHeld };
@@ -168,6 +262,8 @@ namespace QuietGrove.Tests.EditMode
                 _storage.inputReceivers,
                 _storage.moveSpeedSettings,
                 _storage.runSpeedSettings,
+                _storage.runSlopeSettings,
+                _storage.slopes,
                 _storage.moveLocks,
                 _storage.runs,
                 _storage.velocities);

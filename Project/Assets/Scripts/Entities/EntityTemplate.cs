@@ -31,6 +31,14 @@ namespace QuietGrove.Entities
         public FallComponent? fall;
         // 착지 설정. null이면 없음
         public LandingSettingComponent? landingSetting;
+        // 달리기 경사 설정. null이면 없음
+        public RunSlopeSettingComponent? runSlopeSetting;
+        // 경사. null이면 없음
+        public SlopeComponent? slope;
+        // 경사 보폭 설정. null이면 없음
+        public SlopeStrideSettingComponent? slopeStrideSetting;
+        // 보폭 비율. null이면 없음
+        public StrideScaleComponent? strideScale;
         // 이동 잠금. null이면 없음
         public MoveLockComponent? moveLock;
         // 입력 받기. null이면 없음

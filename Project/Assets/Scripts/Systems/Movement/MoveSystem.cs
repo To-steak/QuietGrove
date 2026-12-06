@@ -6,7 +6,7 @@ using UnityEngine;
 namespace QuietGrove.Systems
 {
     /// <summary>
-    /// 속도만큼 위치를 옮긴다. 장애물에 막히면 미끄러지고, 땅의 높이를 따라간다.
+    /// 속도에 보폭 비율을 곱한 만큼 위치를 옮긴다. 장애물에 막히면 미끄러지고, 땅의 높이를 따라간다.
     /// 떨어지기 컴포넌트가 없으면 다닐 수 있는 땅이 없는 곳으로는 가지 않는다. 있으면 그대로 나아가고, 떨어뜨리는 일은 FallSystem이 한다.
     /// </summary>
     public static class MoveSystem
@@ -18,6 +18,7 @@ namespace QuietGrove.Systems
         /// 위치, 속도, 몸 모양, 걸을 수 있는 땅 설정을 모두 가진 엔티티를 움직인다.
         /// </summary>
         /// <param name="velocities">속도. 읽기만 한다</param>
+        /// <param name="strideScales">보폭 비율. 읽기만 한다. 갖지 않은 엔티티는 속도만큼 옮긴다</param>
         /// <param name="bodyShapeSettings">몸 모양 설정. 읽기만 한다</param>
         /// <param name="walkableGroundSettings">걸을 수 있는 땅 설정. 읽기만 한다</param>
         /// <param name="falls">떨어지기. 읽기만 한다. 갖지 않은 엔티티도 움직인다</param>
@@ -25,6 +26,7 @@ namespace QuietGrove.Systems
         /// <param name="positions">위치. 지금 위치를 바꾼다</param>
         public static void Tick(
             IReadOnlyComponentArray<VelocityComponent> velocities,
+            IReadOnlyComponentArray<StrideScaleComponent> strideScales,
             IReadOnlyComponentArray<BodyShapeSettingComponent> bodyShapeSettings,
             IReadOnlyComponentArray<WalkableGroundSettingComponent> walkableGroundSettings,
             IReadOnlyComponentArray<FallComponent> falls,
@@ -43,8 +45,10 @@ namespace QuietGrove.Systems
 
                 bool canFall = falls.TryGetIndex(entity, out int fallIndex);
                 bool isFalling = canFall && falls.GetValue(fallIndex).speed > 0f;
+                float strideScale = strideScales.TryGetIndex(entity, out int strideScaleIndex) ? strideScales.GetValue(strideScaleIndex).value : 1f;
                 Move(
                     in velocities.GetValue(velocityIndex),
+                    strideScale,
                     in bodyShapeSettings.GetValue(bodyShapeIndex),
                     in walkableGroundSettings.GetValue(walkableGroundIndex),
                     canFall,
@@ -56,6 +60,7 @@ namespace QuietGrove.Systems
 
         private static void Move(
             in VelocityComponent velocity,
+            float strideScale,
             in BodyShapeSettingComponent bodyShape,
             in WalkableGroundSettingComponent walkableGround,
             bool canFall,
@@ -63,7 +68,7 @@ namespace QuietGrove.Systems
             in TerrainLayerSingletonComponent terrainLayer,
             ref PositionComponent position)
         {
-            Vector3 displacement = velocity.value * Time.fixedDeltaTime;
+            Vector3 displacement = velocity.value * (strideScale * Time.fixedDeltaTime);
             if (displacement.sqrMagnitude < ObstacleQueryUtility.MINIMUM_DISTANCE * ObstacleQueryUtility.MINIMUM_DISTANCE)
             {
                 return;

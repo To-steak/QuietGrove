@@ -112,6 +112,7 @@ namespace QuietGrove.Tests.EditMode
                 SavePreviousPositionSystem.Tick(_storage.positions);
                 MoveSystem.Tick(
                     _storage.velocities,
+                    _storage.strideScales,
                     _storage.bodyShapeSettings,
                     _storage.walkableGroundSettings,
                     _storage.falls,

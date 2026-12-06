@@ -233,12 +233,15 @@ namespace QuietGrove.Tests.EditMode
                     _storage.inputReceivers,
                     _storage.moveSpeedSettings,
                     _storage.runSpeedSettings,
+                    _storage.runSlopeSettings,
+                    _storage.slopes,
                     _storage.moveLocks,
                     _storage.runs,
                     _storage.velocities);
                 MoveLockSystem.Tick(_storage.moveLocks);
                 MoveSystem.Tick(
                     _storage.velocities,
+                    _storage.strideScales,
                     _storage.bodyShapeSettings,
                     _storage.walkableGroundSettings,
                     _storage.falls,

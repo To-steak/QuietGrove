@@ -65,6 +65,28 @@ namespace QuietGrove.Tests.EditMode
         }
 
         /// <summary>
+        /// 보폭 비율이 있으면 한 틱에 속도에 그 비율을 곱한 만큼 움직인다.
+        /// </summary>
+        [Test]
+        public void ScalesMoveByStrideScale()
+        {
+            CreateFloor();
+            _storage = new EntityStorage();
+            _storage.CreateEntity(new EntityTemplate
+            {
+                position = new PositionComponent { previous = ORIGIN, current = ORIGIN },
+                velocity = new VelocityComponent(),
+                bodyShapeSetting = new BodyShapeSettingComponent { radius = RADIUS, height = 1.5f },
+                walkableGroundSetting = new WalkableGroundSettingComponent { stepHeight = 0.3f, maximumSlopeDegrees = 45f },
+                strideScale = new StrideScaleComponent { value = 0.6f }
+            });
+
+            Tick(Vector3.right, 1);
+
+            Assert.That(Offset().x, Is.EqualTo(SPEED * 0.6f * Time.fixedDeltaTime).Within(0.001f));
+        }
+
+        /// <summary>
         /// 멈추면 이전 위치와 지금 위치가 같아진다.
         /// </summary>
         [Test]
@@ -1864,6 +1886,7 @@ namespace QuietGrove.Tests.EditMode
                 SavePreviousPositionSystem.Tick(_storage.positions);
                 MoveSystem.Tick(
                     _storage.velocities,
+                    _storage.strideScales,
                     _storage.bodyShapeSettings,
                     _storage.walkableGroundSettings,
                     _storage.falls,

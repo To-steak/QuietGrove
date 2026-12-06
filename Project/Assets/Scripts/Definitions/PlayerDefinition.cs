@@ -27,5 +27,12 @@ namespace QuietGrove.Definitions
         public FallSettingComponent fall = new FallSettingComponent { acceleration = 20f, maximumSpeed = 30f, slideSpeed = 5f };
         // 착지
         public LandingSettingComponent landing = new LandingSettingComponent { minimumFallSpeed = 6f, moveLockTicks = 30 };
+        // 가파른 경사에서 달리기를 막는 경사
+        public RunSlopeSettingComponent runSlope = new RunSlopeSettingComponent { blockSlopeDegrees = 25f, releaseSlopeDegrees = 22f };
+        // 경사에서 보폭과 이동 속도를 줄이는 정도
+        public SlopeStrideSettingComponent slopeStride = new SlopeStrideSettingComponent
+        {
+            shrinkStartSlopeDegrees = 10f, shrinkFullSlopeDegrees = 35f, minimumScale = 0.6f
+        };
     }
 }

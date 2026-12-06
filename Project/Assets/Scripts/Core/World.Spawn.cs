@@ -63,6 +63,8 @@ namespace QuietGrove.Core
                 in definition.walkableGround,
                 in definition.fall,
                 in definition.landing,
+                in definition.runSlope,
+                in definition.slopeStride,
                 new ModelSettingComponent { prefabIndex = prefabIndex }));
         }
 
