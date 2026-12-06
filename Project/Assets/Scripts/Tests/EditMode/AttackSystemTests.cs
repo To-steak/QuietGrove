@@ -395,6 +395,36 @@ namespace QuietGrove.Tests.EditMode
         }
 
         /// <summary>
+        /// 공격 중에 떨어지기 시작하면, 다음 단 입력이 열린 뒤 눌러도 다음 단으로 이어지지 않는다.
+        /// </summary>
+        [Test]
+        public void CannotContinueWhileFalling()
+        {
+            StartFirstStepAndWaitUntil(HIT_TICKS);
+            _storage.falls.values[0].speed = 1f;
+
+            Press();
+            Tick();
+
+            Assert.That(Attack.stepIndex, Is.Not.EqualTo(1), "떨어지는 중인데 다음 단이 시작됐다");
+        }
+
+        /// <summary>
+        /// 공격 중에 이동이 잠기면, 다음 단 입력이 열린 뒤 눌러도 다음 단으로 이어지지 않는다.
+        /// </summary>
+        [Test]
+        public void CannotContinueWhileMoveLocked()
+        {
+            StartFirstStepAndWaitUntil(HIT_TICKS);
+            _storage.moveLocks.values[0].remainingTicks = 3;
+
+            Press();
+            Tick();
+
+            Assert.That(Attack.stepIndex, Is.Not.EqualTo(1), "이동이 잠긴 동안인데 다음 단이 시작됐다");
+        }
+
+        /// <summary>
         /// 이동이 잠긴 동안에는 공격을 시작하지 않는다.
         /// </summary>
         [Test]

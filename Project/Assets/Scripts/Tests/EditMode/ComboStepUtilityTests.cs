@@ -81,6 +81,18 @@ namespace QuietGrove.Tests.EditMode
         }
 
         /// <summary>
+        /// 다음 단 입력 프레임이 클립 끝보다 뒤여도 입력은 끝나는 틱 앞에 열린다. 끝나는 틱에는 공격이 이미 끝나 다음 단으로 이어질 수 없다.
+        /// </summary>
+        [Test]
+        public void NextStepInputIsBeforeEnd()
+        {
+            ComboStepEntry step = ComboStepUtility.CreateStep(1f, FRAME_RATE, 12, 0, 90, TICK_SECONDS);
+
+            Assert.That(step.nextStepInputTicks, Is.LessThan(step.endTicks),
+                $"다음 단 입력이 {step.nextStepInputTicks}틱에 열리는데 공격이 {step.endTicks}틱에 끝나, 다음 단으로 이어지는 틱이 없다");
+        }
+
+        /// <summary>
         /// 기억 시작 프레임이 0이면 단을 시작한 틱부터 누른 입력을 기억한다.
         /// </summary>
         [Test]
