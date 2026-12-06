@@ -410,6 +410,23 @@ namespace QuietGrove.Tests.EditMode
         }
 
         /// <summary>
+        /// 공격 중에 떨어지기 시작하면 그 틱에 공격을 끊고, 기억한 입력도 버린다.
+        /// </summary>
+        [Test]
+        public void FallingCancelsAttack()
+        {
+            StartFirstStepAndWaitUntil(1);
+            Press();
+            Tick();
+            _storage.falls.values[0].speed = 1f;
+
+            Tick();
+
+            Assert.That(Attack.stepIndex, Is.EqualTo(-1));
+            Assert.That(Attack.isNextBuffered, Is.False);
+        }
+
+        /// <summary>
         /// 공격 중에 이동이 잠기면, 다음 단 입력이 열린 뒤 눌러도 다음 단으로 이어지지 않는다.
         /// </summary>
         [Test]
