@@ -43,6 +43,12 @@ namespace QuietGrove.Entities
         public MoveLockComponent? moveLock;
         // 입력 받기. null이면 없음
         public InputReceiverComponent? inputReceiver;
+        // 공격 콤보 설정. null이면 없음
+        public AttackComboSettingComponent? attackComboSetting;
+        // 공격 이동 설정. null이면 없음
+        public AttackMoveSettingComponent? attackMoveSetting;
+        // 공격 상태. null이면 없음
+        public AttackComponent? attack;
         // 모델 설정. null이면 없음
         public ModelSettingComponent? modelSetting;
     }

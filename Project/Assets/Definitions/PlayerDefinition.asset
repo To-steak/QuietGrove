@@ -32,7 +32,33 @@ MonoBehaviour:
   landing:
     minimumFallSpeed: 6
     moveLockTicks: 30
+  runSlope:
+    blockSlopeDegrees: 25
+    releaseSlopeDegrees: 22
   slopeStride:
     shrinkStartSlopeDegrees: 10
     shrinkFullSlopeDegrees: 35
     minimumScale: 0.6
+  attackComboSteps:
+  - clip: {fileID: 7400000, guid: d72f362eac74e0d4b8f40d65e73f1d16, type: 2}
+    hitFrame: 12
+    bufferFrame: 11
+    nextStepInputFrame: 16
+  - clip: {fileID: 7400000, guid: 07e07b9cd5cfb4b43910c7eca5b1dd85, type: 2}
+    hitFrame: 17
+    bufferFrame: 14
+    nextStepInputFrame: 19
+  - clip: {fileID: 7400000, guid: 9e816c7b04fd52e4d9f74f603a64f21b, type: 2}
+    hitFrame: 6
+    bufferFrame: 3
+    nextStepInputFrame: 8
+  - clip: {fileID: 7400000, guid: dff416db7adc1104c91bf933c1892672, type: 2}
+    hitFrame: 14
+    bufferFrame: 11
+    nextStepInputFrame: 16
+  - clip: {fileID: 7400000, guid: 5b1bc4990bd428b4fb4c6096bbf8211a, type: 2}
+    hitFrame: 16
+    bufferFrame: 0
+    nextStepInputFrame: 0
+  attackMove:
+    speedScale: 0.7

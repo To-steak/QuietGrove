@@ -29,9 +29,13 @@ namespace QuietGrove.Core
         [SerializeField] private FootstepDefinition _defaultFootstepDefinition;
         private readonly EntityStorage _storage = new EntityStorage();
         private readonly List<LandingRecord> _landingRecords = new List<LandingRecord>();
+        private readonly List<AttackStartRecord> _attackStartRecords = new List<AttackStartRecord>();
         private readonly ViewContext _viewContext = new ViewContext();
         private InputActions _inputActions;
+        // 마우스가 가리키는 곳을 찾는 카메라. Camera Transform에 붙은 것을 쓴다
+        private Camera _camera;
         private MoveCommand _moveCommand;
+        private AttackCommand _attackCommand;
         private CameraTurnCommand _cameraTurnCommand;
 
         private void Start()
@@ -42,6 +46,7 @@ namespace QuietGrove.Core
             }
 
             _viewContext.cameraTarget = _cameraTarget;
+            _camera = _cameraTransform.GetComponent<Camera>();
             _inputActions = new InputActions();
             _inputActions.General.Enable();
             CreatePlayers();
@@ -77,6 +82,12 @@ namespace QuietGrove.Core
             if (_cameraTransform == null)
             {
                 Debug.LogError("World의 Camera Transform이 비어 있어 시작하지 않는다", this);
+                return false;
+            }
+
+            if (!_cameraTransform.TryGetComponent(out Camera _))
+            {
+                Debug.LogError("World의 Camera Transform에 Camera가 없어 시작하지 않는다. 마우스가 가리키는 곳을 찾을 수 없다", this);
                 return false;
             }
 

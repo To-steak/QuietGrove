@@ -1,3 +1,4 @@
+using QuietGrove.Components;
 using UnityEngine;
 
 namespace QuietGrove.Core
@@ -18,6 +19,35 @@ namespace QuietGrove.Core
             _moveCommand.isRunHeld = _inputActions.General.Run.IsPressed();
 
             _cameraTurnCommand.direction = _inputActions.General.CameraTurn.ReadValue<float>();
+
+            // 눌렸다는 표시는 AttackSystem이 처리할 때까지 지우지 않는다
+            if (_inputActions.General.Attack.WasPressedThisFrame())
+            {
+                _attackCommand.isPressed = true;
+            }
+
+            _attackCommand.aimPoint = FindAimPoint(_inputActions.General.Aim.ReadValue<Vector2>(), _attackCommand.aimPoint);
+        }
+
+        // 카메라에서 마우스 쪽으로 쏜 선이 플레이어 발 높이의 수평면과 만나는 점. 만나지 않으면 이전 점을 그대로 쓴다
+        private Vector2 FindAimPoint(Vector2 screenPosition, Vector2 previousAimPoint)
+        {
+            if (_storage.inputReceivers.Count == 0
+                || !_storage.positions.TryGetIndex(_storage.inputReceivers.GetEntity(0), out int positionIndex))
+            {
+                return previousAimPoint;
+            }
+
+            ref readonly PositionComponent position = ref _storage.positions.GetValue(positionIndex);
+            Plane ground = new Plane(Vector3.up, position.current);
+            Ray ray = _camera.ScreenPointToRay(screenPosition);
+            if (!ground.Raycast(ray, out float distance))
+            {
+                return previousAimPoint;
+            }
+
+            Vector3 point = ray.GetPoint(distance);
+            return new Vector2(point.x, point.z);
         }
     }
 }

@@ -34,5 +34,9 @@ namespace QuietGrove.Definitions
         {
             shrinkStartSlopeDegrees = 10f, shrinkFullSlopeDegrees = 35f, minimumScale = 0.6f
         };
+        // 기본 공격 콤보의 단. 0번째가 첫 단이다
+        public ComboStepClipEntry[] attackComboSteps = new ComboStepClipEntry[0];
+        // 공격하는 동안의 이동
+        public AttackMoveSettingComponent attackMove = new AttackMoveSettingComponent { speedScale = 0.7f };
     }
 }

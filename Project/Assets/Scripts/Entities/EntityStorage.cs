@@ -45,6 +45,12 @@ namespace QuietGrove.Entities
         public readonly ComponentArray<MoveLockComponent> moveLocks = new ComponentArray<MoveLockComponent>(MAXIMUM_ENTITIES);
         // 입력 받기
         public readonly ComponentArray<InputReceiverComponent> inputReceivers = new ComponentArray<InputReceiverComponent>(MAXIMUM_ENTITIES);
+        // 공격 콤보 설정
+        public readonly ComponentArray<AttackComboSettingComponent> attackComboSettings = new ComponentArray<AttackComboSettingComponent>(MAXIMUM_ENTITIES);
+        // 공격 이동 설정
+        public readonly ComponentArray<AttackMoveSettingComponent> attackMoveSettings = new ComponentArray<AttackMoveSettingComponent>(MAXIMUM_ENTITIES);
+        // 공격 상태
+        public readonly ComponentArray<AttackComponent> attacks = new ComponentArray<AttackComponent>(MAXIMUM_ENTITIES);
         // 모델 설정
         public readonly ComponentArray<ModelSettingComponent> modelSettings = new ComponentArray<ModelSettingComponent>(MAXIMUM_ENTITIES);
         // 엔티티 번호마다의 지금 세대
@@ -86,6 +92,9 @@ namespace QuietGrove.Entities
             AddIfPresent(strideScales, entity, in template.strideScale);
             AddIfPresent(moveLocks, entity, in template.moveLock);
             AddIfPresent(inputReceivers, entity, in template.inputReceiver);
+            AddIfPresent(attackComboSettings, entity, in template.attackComboSetting);
+            AddIfPresent(attackMoveSettings, entity, in template.attackMoveSetting);
+            AddIfPresent(attacks, entity, in template.attack);
             AddIfPresent(modelSettings, entity, in template.modelSetting);
 
             return new EntityIdentifier { index = entity, generation = _generations[entity] };

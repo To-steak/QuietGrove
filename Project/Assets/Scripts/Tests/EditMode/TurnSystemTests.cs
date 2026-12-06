@@ -73,11 +73,49 @@ namespace QuietGrove.Tests.EditMode
             Assert.That(_storage.facings.values[0].previousYaw, Is.EqualTo(_storage.facings.values[0].currentYaw));
         }
 
+        /// <summary>
+        /// 공격하는 동안에는 움직여도 이동 방향으로 돌지 않는다.
+        /// </summary>
+        [Test]
+        public void DoesNotTurnWhileAttacking()
+        {
+            _storage.CreateEntity(new EntityTemplate
+            {
+                velocity = new VelocityComponent { value = Vector3.right },
+                facing = new FacingComponent(),
+                turnSpeedSetting = new TurnSpeedSettingComponent { degreesPerSecond = DEGREES_PER_SECOND },
+                attack = new AttackComponent { stepIndex = 0 }
+            });
+
+            Tick(5);
+
+            Assert.That(_storage.facings.values[1].currentYaw, Is.EqualTo(0f).Within(TOLERANCE));
+        }
+
+        /// <summary>
+        /// 공격이 끝나면 다시 이동 방향으로 돈다.
+        /// </summary>
+        [Test]
+        public void TurnsAgainAfterAttack()
+        {
+            _storage.CreateEntity(new EntityTemplate
+            {
+                velocity = new VelocityComponent { value = Vector3.right },
+                facing = new FacingComponent(),
+                turnSpeedSetting = new TurnSpeedSettingComponent { degreesPerSecond = DEGREES_PER_SECOND },
+                attack = new AttackComponent { stepIndex = -1 }
+            });
+
+            Tick(1);
+
+            Assert.That(_storage.facings.values[1].currentYaw, Is.EqualTo(DEGREES_PER_SECOND * Time.fixedDeltaTime).Within(TOLERANCE));
+        }
+
         private void Tick(int tickCount)
         {
             for (int tickIndex = 0; tickIndex < tickCount; tickIndex++)
             {
-                TurnSystem.Tick(_storage.velocities, _storage.turnSpeedSettings, _storage.facings);
+                TurnSystem.Tick(_storage.velocities, _storage.turnSpeedSettings, _storage.attacks, _storage.facings);
             }
         }
     }

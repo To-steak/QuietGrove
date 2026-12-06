@@ -10,6 +10,17 @@ namespace QuietGrove.Core
         public void Tick()
         {
             SavePreviousPositionSystem.Tick(_storage.positions);
+            AttackSystem.Tick(
+                ref _attackCommand,
+                _storage.inputReceivers,
+                _storage.attackComboSettings,
+                _storage.positions,
+                _storage.falls,
+                _storage.moveLocks,
+                _storage.Generations,
+                _storage.attacks,
+                _storage.facings,
+                _attackStartRecords);
             MoveInputSystem.Tick(
                 in _moveCommand,
                 _storage.inputReceivers,
@@ -18,10 +29,12 @@ namespace QuietGrove.Core
                 _storage.runSlopeSettings,
                 _storage.slopes,
                 _storage.moveLocks,
+                _storage.attacks,
+                _storage.attackMoveSettings,
                 _storage.runs,
                 _storage.velocities);
             MoveLockSystem.Tick(_storage.moveLocks);
-            TurnSystem.Tick(_storage.velocities, _storage.turnSpeedSettings, _storage.facings);
+            TurnSystem.Tick(_storage.velocities, _storage.turnSpeedSettings, _storage.attacks, _storage.facings);
             SlopeSystem.Tick(
                 _storage.positions,
                 _storage.velocities,

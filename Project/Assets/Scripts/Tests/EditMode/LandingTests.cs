@@ -236,6 +236,8 @@ namespace QuietGrove.Tests.EditMode
                     _storage.runSlopeSettings,
                     _storage.slopes,
                     _storage.moveLocks,
+                    _storage.attacks,
+                    _storage.attackMoveSettings,
                     _storage.runs,
                     _storage.velocities);
                 MoveLockSystem.Tick(_storage.moveLocks);

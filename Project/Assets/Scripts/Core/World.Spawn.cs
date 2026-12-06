@@ -65,7 +65,38 @@ namespace QuietGrove.Core
                 in definition.landing,
                 in definition.runSlope,
                 in definition.slopeStride,
+                CreateAttackComboSetting(definition),
+                in definition.attackMove,
                 new ModelSettingComponent { prefabIndex = prefabIndex }));
+        }
+
+        private static AttackComboSettingComponent CreateAttackComboSetting(PlayerDefinition definition)
+        {
+            if (definition.attackComboSteps.Length == 0)
+            {
+                Debug.LogWarning("PlayerDefinition의 Attack Combo Steps가 비어 있어 공격하지 않는다", definition);
+            }
+
+            ComboStepEntry[] steps = new ComboStepEntry[definition.attackComboSteps.Length];
+            for (int stepIndex = 0; stepIndex < steps.Length; stepIndex++)
+            {
+                AnimationClip clip = definition.attackComboSteps[stepIndex].clip;
+                if (clip == null)
+                {
+                    Debug.LogWarning($"PlayerDefinition의 Attack Combo Steps {stepIndex}번 칸의 Clip이 비어 있어 공격하지 않는다", definition);
+                    return new AttackComboSettingComponent { steps = new ComboStepEntry[0] };
+                }
+
+                steps[stepIndex] = ComboStepUtility.CreateStep(
+                    clip.length,
+                    clip.frameRate,
+                    definition.attackComboSteps[stepIndex].hitFrame,
+                    definition.attackComboSteps[stepIndex].bufferFrame,
+                    definition.attackComboSteps[stepIndex].nextStepInputFrame,
+                    Time.fixedDeltaTime);
+            }
+
+            return new AttackComboSettingComponent { steps = steps };
         }
 
         private bool TryAddModelPrefab(GameObject modelPrefab, out int prefabIndex)

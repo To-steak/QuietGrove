@@ -22,6 +22,8 @@ namespace QuietGrove.Entities
         /// <param name="landingSetting">착지 설정</param>
         /// <param name="runSlopeSetting">달리기 경사 설정</param>
         /// <param name="slopeStrideSetting">경사 보폭 설정</param>
+        /// <param name="attackComboSetting">공격 콤보 설정</param>
+        /// <param name="attackMoveSetting">공격 이동 설정</param>
         /// <param name="modelSetting">모델 설정</param>
         /// <returns>컴포넌트 묶음</returns>
         public static EntityTemplate CreatePlayerTemplate(
@@ -36,6 +38,8 @@ namespace QuietGrove.Entities
             in LandingSettingComponent landingSetting,
             in RunSlopeSettingComponent runSlopeSetting,
             in SlopeStrideSettingComponent slopeStrideSetting,
+            in AttackComboSettingComponent attackComboSetting,
+            in AttackMoveSettingComponent attackMoveSetting,
             in ModelSettingComponent modelSetting)
         {
             return new EntityTemplate
@@ -57,6 +61,9 @@ namespace QuietGrove.Entities
                 slopeStrideSetting = slopeStrideSetting,
                 strideScale = new StrideScaleComponent { value = 1f },
                 moveLock = new MoveLockComponent(),
+                attackComboSetting = attackComboSetting,
+                attackMoveSetting = attackMoveSetting,
+                attack = new AttackComponent { stepIndex = -1 },
                 inputReceiver = new InputReceiverComponent(),
                 modelSetting = modelSetting
             };

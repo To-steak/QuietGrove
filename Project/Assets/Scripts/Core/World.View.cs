@@ -25,6 +25,7 @@ namespace QuietGrove.Core
                 _landingRecords,
                 Time.deltaTime,
                 _viewContext);
+            AttackAnimationViewSystem.Render(_storage.attacks, _attackStartRecords, _viewContext);
             FootstepSoundViewSystem.Render(
                 _storage.positions,
                 _storage.velocities,
@@ -53,6 +54,7 @@ namespace QuietGrove.Core
             SpringBoneViewSystem.Render(Time.deltaTime, _viewContext);
 
             _landingRecords.Clear();
+            _attackStartRecords.Clear();
         }
 
         // 비어 있어도 게임은 할 수 있어서 시작할 때 한 번 경고만 한다

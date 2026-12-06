@@ -120,6 +120,24 @@ namespace QuietGrove.Core
                     ""processors"": """",
                     ""interactions"": """",
                     ""initialStateCheck"": true
+                },
+                {
+                    ""name"": ""Attack"",
+                    ""type"": ""Button"",
+                    ""id"": ""fd676a1b-0040-4c50-a871-a6d7215ff515"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""Aim"",
+                    ""type"": ""Value"",
+                    ""id"": ""2a3e1558-a016-492a-b4c6-936eed928efe"",
+                    ""expectedControlType"": ""Vector2"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": true
                 }
             ],
             ""bindings"": [
@@ -221,6 +239,28 @@ namespace QuietGrove.Core
                     ""action"": ""Run"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""aa12de38-a307-42db-952c-0fda09c49d26"",
+                    ""path"": ""<Mouse>/leftButton"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Attack"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""15b568bc-d2aa-4289-a84b-9f1bf698ea9a"",
+                    ""path"": ""<Pointer>/position"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Aim"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
                 }
             ]
         }
@@ -249,6 +289,8 @@ namespace QuietGrove.Core
             m_General_Move = m_General.FindAction("Move", throwIfNotFound: true);
             m_General_CameraTurn = m_General.FindAction("CameraTurn", throwIfNotFound: true);
             m_General_Run = m_General.FindAction("Run", throwIfNotFound: true);
+            m_General_Attack = m_General.FindAction("Attack", throwIfNotFound: true);
+            m_General_Aim = m_General.FindAction("Aim", throwIfNotFound: true);
         }
 
         ~@InputActions()
@@ -332,6 +374,8 @@ namespace QuietGrove.Core
         private readonly InputAction m_General_Move;
         private readonly InputAction m_General_CameraTurn;
         private readonly InputAction m_General_Run;
+        private readonly InputAction m_General_Attack;
+        private readonly InputAction m_General_Aim;
         /// <summary>
         /// Provides access to input actions defined in input action map "General".
         /// </summary>
@@ -355,6 +399,14 @@ namespace QuietGrove.Core
             /// Provides access to the underlying input action "General/Run".
             /// </summary>
             public InputAction @Run => m_Wrapper.m_General_Run;
+            /// <summary>
+            /// Provides access to the underlying input action "General/Attack".
+            /// </summary>
+            public InputAction @Attack => m_Wrapper.m_General_Attack;
+            /// <summary>
+            /// Provides access to the underlying input action "General/Aim".
+            /// </summary>
+            public InputAction @Aim => m_Wrapper.m_General_Aim;
             /// <summary>
             /// Provides access to the underlying input action map instance.
             /// </summary>
@@ -390,6 +442,12 @@ namespace QuietGrove.Core
                 @Run.started += instance.OnRun;
                 @Run.performed += instance.OnRun;
                 @Run.canceled += instance.OnRun;
+                @Attack.started += instance.OnAttack;
+                @Attack.performed += instance.OnAttack;
+                @Attack.canceled += instance.OnAttack;
+                @Aim.started += instance.OnAim;
+                @Aim.performed += instance.OnAim;
+                @Aim.canceled += instance.OnAim;
             }
 
             /// <summary>
@@ -410,6 +468,12 @@ namespace QuietGrove.Core
                 @Run.started -= instance.OnRun;
                 @Run.performed -= instance.OnRun;
                 @Run.canceled -= instance.OnRun;
+                @Attack.started -= instance.OnAttack;
+                @Attack.performed -= instance.OnAttack;
+                @Attack.canceled -= instance.OnAttack;
+                @Aim.started -= instance.OnAim;
+                @Aim.performed -= instance.OnAim;
+                @Aim.canceled -= instance.OnAim;
             }
 
             /// <summary>
@@ -484,6 +548,20 @@ namespace QuietGrove.Core
             /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
             /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
             void OnRun(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Attack" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnAttack(InputAction.CallbackContext context);
+            /// <summary>
+            /// Method invoked when associated input action "Aim" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+            /// </summary>
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+            /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+            void OnAim(InputAction.CallbackContext context);
         }
     }
 }

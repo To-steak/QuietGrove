@@ -15,6 +15,7 @@ namespace QuietGrove.Tests.EditMode
         private EntityStorage _storage;
         private const float SPEED = 5f;
         private const float RUN_SPEED = 8f;
+        private const float ATTACK_SPEED_SCALE = 0.5f;
         private const float TOLERANCE = 0.0001f;
 
         /// <summary>
@@ -260,6 +261,90 @@ namespace QuietGrove.Tests.EditMode
             Assert.That(_storage.runs.values[1].isRunning, Is.True);
         }
 
+        /// <summary>
+        /// 공격하는 동안에는 걷기 속도에 공격 이동 비율을 곱한다.
+        /// </summary>
+        [Test]
+        public void AttackingSlowsMove()
+        {
+            AddAttack(0);
+
+            Tick(new Vector2(0f, 1f));
+
+            Assert.That(_storage.velocities.values[0].value.magnitude, Is.EqualTo(SPEED * ATTACK_SPEED_SCALE).Within(TOLERANCE));
+        }
+
+        /// <summary>
+        /// 공격하는 동안에는 달리기 키를 누르고 있어도 달리지 않고, 느려진 걷기 속도로 움직인다.
+        /// </summary>
+        [Test]
+        public void AttackingCancelsRun()
+        {
+            AddAttack(0);
+
+            Tick(new Vector2(0f, 1f), true);
+
+            Assert.That(_storage.runs.values[0].isRunning, Is.False);
+            Assert.That(_storage.velocities.values[0].value.magnitude, Is.EqualTo(SPEED * ATTACK_SPEED_SCALE).Within(TOLERANCE));
+        }
+
+        /// <summary>
+        /// 공격이 끝났을 때 달리기 키를 누르고 있으면 다시 달린다.
+        /// </summary>
+        [Test]
+        public void RunsAgainAfterAttack()
+        {
+            AddAttack(0);
+            Tick(new Vector2(0f, 1f), true);
+            _storage.attacks.values[0].stepIndex = -1;
+
+            Tick(new Vector2(0f, 1f), true);
+
+            Assert.That(_storage.runs.values[0].isRunning, Is.True);
+            Assert.That(_storage.velocities.values[0].value.magnitude, Is.EqualTo(RUN_SPEED).Within(TOLERANCE));
+        }
+
+        /// <summary>
+        /// 공격 이동 설정이 없으면 공격하는 동안에도 느려지지 않고, 달리지만 않는다.
+        /// </summary>
+        [Test]
+        public void AttackingWithoutMoveSettingKeepsMoveSpeed()
+        {
+            _storage.CreateEntity(new EntityTemplate
+            {
+                velocity = new VelocityComponent(),
+                moveSpeedSetting = new MoveSpeedSettingComponent { metersPerSecond = SPEED },
+                runSpeedSetting = new RunSpeedSettingComponent { metersPerSecond = RUN_SPEED },
+                run = new RunComponent(),
+                attack = new AttackComponent { stepIndex = 0 },
+                inputReceiver = new InputReceiverComponent()
+            });
+
+            Tick(new Vector2(0f, 1f), true);
+
+            Assert.That(_storage.runs.values[1].isRunning, Is.False);
+            Assert.That(_storage.velocities.values[1].value.magnitude, Is.EqualTo(SPEED).Within(TOLERANCE));
+        }
+
+        // 첫 엔티티는 공격 컴포넌트 없이 만들었으므로, 같은 값에 공격을 더한 엔티티로 바꿔 만든다
+        private void AddAttack(int stepIndex)
+        {
+            _storage = new EntityStorage();
+            _storage.CreateEntity(new EntityTemplate
+            {
+                velocity = new VelocityComponent(),
+                moveSpeedSetting = new MoveSpeedSettingComponent { metersPerSecond = SPEED },
+                runSpeedSetting = new RunSpeedSettingComponent { metersPerSecond = RUN_SPEED },
+                run = new RunComponent(),
+                runSlopeSetting = new RunSlopeSettingComponent { blockSlopeDegrees = 25f, releaseSlopeDegrees = 22f },
+                slope = new SlopeComponent(),
+                moveLock = new MoveLockComponent(),
+                attackMoveSetting = new AttackMoveSettingComponent { speedScale = ATTACK_SPEED_SCALE },
+                attack = new AttackComponent { stepIndex = stepIndex },
+                inputReceiver = new InputReceiverComponent()
+            });
+        }
+
         private void Tick(Vector2 direction, bool isRunHeld = false)
         {
             MoveCommand command = new MoveCommand { direction = direction, isRunHeld = isRunHeld };
@@ -271,6 +356,8 @@ namespace QuietGrove.Tests.EditMode
                 _storage.runSlopeSettings,
                 _storage.slopes,
                 _storage.moveLocks,
+                _storage.attacks,
+                _storage.attackMoveSettings,
                 _storage.runs,
                 _storage.velocities);
         }
